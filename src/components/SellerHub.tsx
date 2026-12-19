@@ -69,6 +69,8 @@ interface SellerHubProps {
   onSignIn: () => Promise<User | null>;
   onSignOut: () => Promise<void>;
   onRefreshCatalog: () => Promise<void>;
+  onDefaultsCleared: () => void;
+  onDefaultsRestored: () => void;
   onSettingsUpdated: (settings: StoreSettings) => void;
 }
 
@@ -119,6 +121,8 @@ export function SellerHub({
   onSignIn,
   onSignOut,
   onRefreshCatalog,
+  onDefaultsCleared,
+  onDefaultsRestored,
   onSettingsUpdated,
 }: SellerHubProps) {
   const [tab, setTab] = useState<'products' | 'orders' | 'services' | 'settings' | 'access'>('orders');
@@ -298,11 +302,21 @@ export function SellerHub({
           .filter(Boolean)
           .slice(0, 10),
       };
-      if (editingId) {
+      if (editingId && editingId.startsWith('preview-')) {
+        // Save edited default starter item as a real Firestore product (and seed siblings so prices stay editable)
+        const editedIndex = Number(editingId.replace('preview-', '')) - 1;
+        await seedStarterCatalog();
+        const seededSku = products[editedIndex]?.sku ?? payload.sku;
+        const seededId = `starter_${seededSku.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+        await updateProduct(seededId, payload);
+        onDefaultsRestored();
+        showNotice('Default post saved to your live store with your changes.');
+      } else if (editingId) {
         await updateProduct(editingId, payload);
         showNotice('Product updated.');
       } else {
         await createProduct(payload);
+        onDefaultsRestored();
         showNotice('Product published.');
       }
       const mediaKey = payload.sku
@@ -328,10 +342,30 @@ export function SellerHub({
 
   const handleDelete = async (productId: string) => {
     setDeletingId(productId);
+    setError('');
     try {
-      await deleteProduct(productId);
-      await onRefreshCatalog();
-      showNotice('Product removed.');
+      if (productId.startsWith('preview-')) {
+        // Promote remaining starter defaults into real Firestore docs so the deleted post stays gone for everyone
+        const target = products.find((p) => p.id === productId);
+        await seedStarterCatalog();
+        if (target) {
+          const targetId = `starter_${target.sku.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+          await deleteProduct(targetId);
+        }
+        onDefaultsRestored();
+        await onRefreshCatalog();
+        showNotice('Default post removed.');
+      } else {
+        const remainingLive = products.filter(
+          (p) => !p.id.startsWith('preview-') && p.id !== productId,
+        );
+        await deleteProduct(productId);
+        if (remainingLive.length === 0) {
+          onDefaultsCleared();
+        }
+        await onRefreshCatalog();
+        showNotice('Product removed.');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to remove product.');
     } finally {
@@ -341,12 +375,32 @@ export function SellerHub({
 
   const handleSeedCatalog = async () => {
     setSeeding(true);
+    setError('');
     try {
       const count = await seedStarterCatalog();
+      onDefaultsRestored();
       await onRefreshCatalog();
-      showNotice(`Loaded ${count} starter products (fashion + consoles + gear).`);
+      showNotice(`Saved ${count} starter products to your live store — edit or delete any item.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load starter catalog.');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const handleClearAllDefaults = async () => {
+    setSeeding(true);
+    setError('');
+    try {
+      const liveItems = products.filter((p) => !p.id.startsWith('preview-'));
+      for (const item of liveItems) {
+        await deleteProduct(item.id);
+      }
+      onDefaultsCleared();
+      await onRefreshCatalog();
+      showNotice('All starter posts cleared. You can now post your own products.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to clear defaults.');
     } finally {
       setSeeding(false);
     }
@@ -452,6 +506,7 @@ export function SellerHub({
   }
 
   const liveProducts = products.filter((p) => !p.id.startsWith('preview-'));
+  const showingDefaults = products.length > 0 && liveProducts.length === 0;
   const pendingOrders = orders.filter((o) => o.status === 'pending').length;
   const newRequests = requests.filter((r) => r.status === 'new').length;
   const revenue = orders
@@ -554,7 +609,7 @@ export function SellerHub({
           [
             { id: 'orders', label: `Orders (${orders.length})` },
             { id: 'services', label: `Repairs & Hire (${requests.length})` },
-            { id: 'products', label: `Catalog (${liveProducts.length})` },
+            { id: 'products', label: `Catalog (${products.length})` },
             { id: 'settings', label: 'Settings' },
             ...(isPrimaryOwner ? [{ id: 'access' as const, label: 'Co-Admin' }] : []),
           ] as const
@@ -707,13 +762,39 @@ export function SellerHub({
       {/* Products / Consoles Catalog Tab */}
       {tab === 'products' && (
         <div className="space-y-4">
-          {liveProducts.length === 0 ? (
+          {showingDefaults && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+              <span>
+                Showing starter default posts. Click <strong>Edit</strong> or <strong>Delete</strong> on any item below to customize or remove it permanently.
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={seeding}
+                  onClick={() => void handleSeedCatalog()}
+                  className="px-3 py-1.5 rounded-lg bg-[#F5F3EE] text-black font-semibold whitespace-nowrap disabled:opacity-50"
+                >
+                  {seeding ? 'Saving...' : 'Save all to edit'}
+                </button>
+                <button
+                  type="button"
+                  disabled={seeding}
+                  onClick={() => void handleClearAllDefaults()}
+                  className="px-3 py-1.5 rounded-lg border border-red-400/40 text-red-300 hover:bg-red-500/10 font-medium whitespace-nowrap disabled:opacity-50"
+                >
+                  Delete all defaults
+                </button>
+              </div>
+            </div>
+          )}
+
+          {products.length === 0 ? (
             <div className="bg-[#060607] border border-white/10 rounded-xl p-10 text-center space-y-4">
               <PackagePlus className="w-10 h-10 text-neutral-500 mx-auto stroke-[1.5]" />
               <div>
-                <h2 className="text-lg font-semibold text-[#F5F3EE]">No live products published yet</h2>
+                <h2 className="text-lg font-semibold text-[#F5F3EE]">No products published yet</h2>
                 <p className="mt-1 text-sm text-neutral-400">
-                  Post fashion pieces (with 360° spin), consoles for sale, or load the starter catalog.
+                  Post your own fashion items or gaming consoles, or restore the starter catalog.
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
@@ -747,7 +828,7 @@ export function SellerHub({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] text-sm">
-                  {liveProducts.map((product) => (
+                  {products.map((product) => (
                     <tr key={product.id} className="hover:bg-white/[0.02]">
                       <td className="py-3.5 px-5">
                         <div className="flex items-center gap-3">
@@ -765,7 +846,7 @@ export function SellerHub({
                             </p>
                             <p className="text-xs font-mono text-neutral-500">
                               {product.sku}
-                              {product.category === 'fashion' ? ' · 360°' : ''}
+                              {product.id.startsWith('preview-') ? ' · Default' : ''}
                             </p>
                           </div>
                         </div>

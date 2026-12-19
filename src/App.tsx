@@ -102,7 +102,10 @@ function NeroStoreApp() {
         fetchProducts(includeInactive),
         loadAllLocalMedia(),
       ]);
-      const base = live.length > 0 ? live : DEMO_PREVIEW_PRODUCTS;
+      const defaultsCleared =
+        typeof window !== 'undefined' &&
+        window.localStorage.getItem('nero_catalog_emptied_v1') === 'true';
+      const base = live.length > 0 ? live : defaultsCleared ? [] : DEMO_PREVIEW_PRODUCTS;
       const merged = base.map((item) => {
         const key = item.sku.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
         const override = localMedia[key];
@@ -317,6 +320,20 @@ function NeroStoreApp() {
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onRefreshCatalog={() => refreshCatalog(true)}
+            onDefaultsCleared={() => {
+              try {
+                window.localStorage.setItem('nero_catalog_emptied_v1', 'true');
+              } catch {
+                // Ignore storage errors
+              }
+            }}
+            onDefaultsRestored={() => {
+              try {
+                window.localStorage.removeItem('nero_catalog_emptied_v1');
+              } catch {
+                // Ignore storage errors
+              }
+            }}
             onSettingsUpdated={setSettings}
           />
         ) : view === 'orders' ? (
@@ -502,7 +519,7 @@ function NeroStoreApp() {
             : 'border-white/[0.08] bg-black text-neutral-500'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div className="max-w-7xl mx-auto px-6 pt-8 pb-20 sm:pb-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:pr-44">
           <div className="flex items-center gap-2.5">
             <span>© {new Date().getFullYear()} Nero fashion and gaming company</span>
             <button

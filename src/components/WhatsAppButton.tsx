@@ -9,7 +9,9 @@ interface WhatsAppButtonProps {
 }
 
 /**
- * Floating WhatsApp action button — shows clean buttons without exposing raw phone numbers.
+ * Floating WhatsApp action button placed bottom-left so host badges
+ * (like Netlify's bottom-right "Powered by Netlify" pill) never overlap it.
+ * Shows clean labels without exposing raw phone numbers.
  */
 export function WhatsAppButton({
   primaryNumber,
@@ -19,7 +21,7 @@ export function WhatsAppButton({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <div className="fixed bottom-5 left-5 z-40 flex flex-col items-start gap-2">
       {open && (
         <div className="w-52 rounded-xl bg-[#0B0B0D] border border-white/15 shadow-2xl p-3 space-y-2">
           <div className="flex items-center justify-between px-1 pb-1 border-b border-white/[0.08]">
