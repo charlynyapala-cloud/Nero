@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A fashion item, gaming console, game, or accessory listed for sale in Nero.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["fashion", "gaming", "accessories"] },
+        "subcategory": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "price": { "type": "number" },
+        "compareAtPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "condition": { "type": "string", "enum": ["New", "Limited Run", "Pre-Order"] },
+        "variants": { "type": "array" },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "backImageUrl": { "type": "string", "maxLength": 1000 },
+        "videoUrl": { "type": "string", "maxLength": 1000 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "category", "subcategory", "description", "price", "stock",
+        "condition", "variants", "imageUrl", "sku", "featured", "active",
+        "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer order containing delivery details (PII) and bounded line items.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "buyerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "buyerEmail": { "type": "string", "maxLength": 120 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "paymentMethod": { "type": "string", "enum": ["cod", "whatsapp_transfer"] },
+        "currency": { "type": "string", "enum": ["KES", "USD", "EUR", "GBP", "NGN", "ZAR"] },
+        "subtotal": { "type": "number" },
+        "shippingFee": { "type": "number" },
+        "total": { "type": "number" },
+        "items": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "shipped", "delivered", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber", "buyerUid", "buyerEmail", "customerName", "phone",
+        "address", "city", "notes", "paymentMethod", "currency",
+        "subtotal", "shippingFee", "total", "items", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ServiceRequest": {
+      "title": "ServiceRequest",
+      "description": "Gaming service request for console repair, console hiring, jailbreaking, or game installation.",
+      "type": "object",
+      "properties": {
+        "requestNumber": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "requesterUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "serviceType": { "type": "string", "enum": ["repair", "hire", "jailbreak", "games"] },
+        "consoleModel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "issueCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "preferredDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["new", "in_progress", "ready", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestNumber", "requesterUid", "serviceType", "consoleModel", "issueCategory",
+        "description", "customerName", "phone", "preferredDate", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Publicly visible storefront configuration including WhatsApp lines and shipping rates.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "currency": { "type": "string", "enum": ["KES", "USD", "EUR", "GBP", "NGN", "ZAR"] },
+        "whatsappNumber": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{0,20}$" },
+        "whatsappNumberSecondary": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{0,20}$" },
+        "whatsappGreeting": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "shippingFee": { "type": "number" },
+        "freeShippingThreshold": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName", "tagline", "currency", "whatsappNumber", "whatsappGreeting",
+        "shippingFee", "freeShippingThreshold", "ownerUid", "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin marker document (allows owner to grant access to the second partner UID).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public storefront catalog; only verified admins can create, update, or delete."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing PII; readable by the order owner or verified admins."
+    },
+    "/serviceRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ServiceRequest" },
+      "description": "Console repair, hiring, jailbreak, and game installation requests containing PII."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public storefront configuration document at ID 'main'."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted partner admin allowlist documents; writable only by primary verified owner."
+    }
+  }
+}

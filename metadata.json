@@ -1,0 +1,6 @@
+{
+  "name": "Nero",
+  "description": "Nero fashion and gaming company — fashion, gaming consoles, games, jailbreaking, console hiring, and repairs. Value in every detail.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
