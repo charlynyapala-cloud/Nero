@@ -101,8 +101,6 @@ export function ProductDetailModal({
 
         <div className="p-6 sm:p-8 flex flex-col gap-5">
           <div className={`flex flex-wrap items-center gap-2 text-xs ${isFashion ? 'text-neutral-500' : 'text-neutral-400'}`}>
-            <span className={`font-semibold ${isFashion ? 'text-black' : 'text-[#F5F3EE]'}`}>Nero</span>
-            <span aria-hidden="true">·</span>
             <span>{isFashion ? 'Fashion' : product.category === 'gaming' ? 'Gaming' : 'Accessories'}</span>
             <span aria-hidden="true">·</span>
             <span>{product.subcategory}</span>

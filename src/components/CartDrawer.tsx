@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { CartItem, Order, PaymentMethod, Product, StoreSettings } from '../types/store';
+import type { CartItem, Order, PaymentMethod, StoreSettings } from '../types/store';
 import { buildCartOrderMessage, buildWhatsAppUrl, formatPrice } from '../lib/catalog';
 import { placeOrder } from '../services/storeService';
 import { SafeImage } from './SafeImage';
@@ -18,7 +18,6 @@ import { SafeImage } from './SafeImage';
 interface CartDrawerProps {
   isOpen: boolean;
   items: CartItem[];
-  products?: Product[];
   settings: StoreSettings;
   user: User | null;
   onClose: () => void;
@@ -33,7 +32,6 @@ interface CartDrawerProps {
 export function CartDrawer({
   isOpen,
   items,
-  products = [],
   settings,
   user,
   onClose,
@@ -400,19 +398,15 @@ export function CartDrawer({
                 </div>
               )}
 
-              {items.map((item) => {
-                const liveProduct = products.find((p) => p.id === item.productId);
-                const thumbUrl = liveProduct?.imageUrl || item.imageUrl;
-                return (
+              {items.map((item) => (
                 <div
                   key={`${item.productId}-${item.variant}`}
                   className="flex gap-4 pb-4 border-b border-white/[0.08] last:border-b-0"
                 >
                   <div className="w-20 h-20 rounded-lg overflow-hidden bg-black shrink-0 border border-white/[0.06]">
                     <SafeImage
-                      src={thumbUrl}
+                      src={item.imageUrl}
                       alt={item.title}
-                      category={liveProduct?.category}
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -461,8 +455,7 @@ export function CartDrawer({
                     </div>
                   </div>
                 </div>
-                );
-              })}
+              ))}
             </div>
           )}
         </div>

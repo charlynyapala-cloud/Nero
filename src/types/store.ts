@@ -37,7 +37,6 @@ export const FIELD_LIMITS = {
   variantsMax: 10,
   variantItemMax: 40,
   imageUrlMax: 1000,
-  imageDataUrlMax: 220000,
   skuMax: 40,
   customerNameMin: 2,
   customerNameMax: 100,

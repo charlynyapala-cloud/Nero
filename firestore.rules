@@ -63,14 +63,6 @@ service cloud.firestore {
       );
     }
 
-    function isValidProductImageUrl(url) {
-      return isValidMediaUrl(url) || (
-        url is string &&
-        url.size() <= 220000 &&
-        url.matches('^data:image/(jpeg|jpg|png|webp);base64,.*')
-      );
-    }
-
     // ---------- Validation Blueprints ----------
     function isValidProduct(data) {
       return data.keys().hasAll([
@@ -92,8 +84,8 @@ service cloud.firestore {
         isNonNegNumber(data.stock, 100000) &&
         data.condition in ['New', 'Limited Run', 'Pre-Order'] &&
         isValidVariantList(data.variants) &&
-        isValidProductImageUrl(data.imageUrl) &&
-        (!('backImageUrl' in data) || data.backImageUrl == null || isValidProductImageUrl(data.backImageUrl)) &&
+        isValidMediaUrl(data.imageUrl) &&
+        (!('backImageUrl' in data) || data.backImageUrl == null || isValidMediaUrl(data.backImageUrl)) &&
         (!('videoUrl' in data) || data.videoUrl == null || isValidMediaUrl(data.videoUrl)) &&
         isBoundedString(data.sku, 1, 40) &&
         data.sku.matches('^[a-zA-Z0-9_\\-]+$') &&

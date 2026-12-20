@@ -11,7 +11,6 @@ import { NeroBrand } from './NeroBrand';
 
 interface PortalLandingProps {
   autoScrollStart?: boolean;
-  fashionStartingPrice?: string;
   onSelectFashion: () => void;
   onSelectGaming: () => void;
 }
@@ -45,7 +44,6 @@ function useRevealOnScroll<T extends HTMLElement>() {
  */
 export function PortalLanding({
   autoScrollStart = false,
-  fashionStartingPrice,
   onSelectFashion,
   onSelectGaming,
 }: PortalLandingProps) {
@@ -151,8 +149,8 @@ export function PortalLanding({
           }`}
         >
           <div className="lg:col-span-4 space-y-6">
-            <p className="text-xs font-medium text-neutral-400">
-              Nero <span aria-hidden="true">·</span> Fashion
+            <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-400">
+              01 · Fashion
             </p>
             <h2 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#F5F3EE] leading-[1.04]">
               Tailored silhouette.
@@ -162,15 +160,10 @@ export function PortalLanding({
             <p className="text-sm text-neutral-400 leading-relaxed max-w-sm">
               Structured outerwear, heavyweight knits, crisp shirting, and modern streetwear crafted with clean lines and lasting detail.
             </p>
-            {fashionStartingPrice ? (
-              <p className="text-xs font-mono text-[#F5F3EE]/90 tabular-nums">
-                Pieces from {fashionStartingPrice}
-              </p>
-            ) : null}
             <button
               type="button"
               onClick={onSelectFashion}
-              className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#F5F3EE] text-black text-xs font-semibold hover:bg-white transition-colors"
+              className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#F5F3EE] text-black text-xs font-semibold tracking-[0.1em] uppercase hover:bg-white transition-colors"
             >
               <span>Enter Fashion</span>
               <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -317,16 +310,9 @@ export function PortalLanding({
               />
             </div>
 
-            <div className="relative z-10 flex items-center justify-between gap-4">
-              <p className="text-xs sm:text-sm text-neutral-600 max-w-xs">
-                Outerwear, heavyweight knitwear, tailored sets &amp; everyday statement pieces.
-              </p>
-              {fashionStartingPrice ? (
-                <span className="text-xs font-mono font-semibold text-black tabular-nums whitespace-nowrap shrink-0">
-                  From {fashionStartingPrice}
-                </span>
-              ) : null}
-            </div>
+            <p className="relative z-10 text-xs sm:text-sm text-neutral-600 max-w-xs">
+              Outerwear, heavyweight knitwear, tailored sets &amp; everyday statement pieces.
+            </p>
           </button>
 
           {/* Right Half: GAMING */}

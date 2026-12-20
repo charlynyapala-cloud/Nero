@@ -34,7 +34,6 @@ import {
   type StoreSettings,
 } from '../types/store';
 import { cleanWhatsappNumber, DEFAULT_STORE_SETTINGS, STARTER_PRODUCTS } from '../lib/catalog';
-import { isValidImageDataUrl } from '../lib/imageCompressor';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 
 const VALID_MEDIA_URL = (url: string | null | undefined): string => {
@@ -49,15 +48,6 @@ const VALID_MEDIA_URL = (url: string | null | undefined): string => {
     return trimmed;
   }
   return '';
-};
-
-const VALID_PRODUCT_IMAGE_URL = (url: string | null | undefined): string => {
-  const trimmed = (url ?? '').trim();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('data:')) {
-    return isValidImageDataUrl(trimmed) ? trimmed : '';
-  }
-  return VALID_MEDIA_URL(trimmed);
 };
 
 function sanitizeSku(raw: string): string {
@@ -90,7 +80,7 @@ export function sanitizeProductInput(input: ProductInput): ProductInput {
     .map((v) => v.trim().slice(0, FIELD_LIMITS.variantItemMax))
     .filter(Boolean)
     .slice(0, FIELD_LIMITS.variantsMax);
-  const backImageUrl = VALID_PRODUCT_IMAGE_URL(input.backImageUrl);
+  const backImageUrl = VALID_MEDIA_URL(input.backImageUrl);
   const videoUrl = VALID_MEDIA_URL(input.videoUrl);
 
   return {
@@ -103,7 +93,7 @@ export function sanitizeProductInput(input: ProductInput): ProductInput {
     stock,
     condition,
     variants,
-    imageUrl: VALID_PRODUCT_IMAGE_URL(input.imageUrl),
+    imageUrl: VALID_MEDIA_URL(input.imageUrl),
     backImageUrl: backImageUrl || null,
     videoUrl: videoUrl || null,
     sku: sanitizeSku(input.sku),
@@ -329,7 +319,7 @@ export async function placeOrder(
     price: Math.max(0, Math.min(FIELD_LIMITS.priceMax, Number(item.price) || 0)),
     quantity: Math.max(1, Math.min(1000, Math.floor(Number(item.quantity) || 1))),
     variant: item.variant.trim().slice(0, FIELD_LIMITS.variantItemMax),
-    imageUrl: item.imageUrl.startsWith('data:') ? '' : VALID_MEDIA_URL(item.imageUrl),
+    imageUrl: VALID_MEDIA_URL(item.imageUrl),
   }));
 
   if (cleanItems.length === 0) throw new Error('Your cart is empty.');
