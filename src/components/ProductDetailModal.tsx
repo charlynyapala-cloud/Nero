@@ -94,7 +94,7 @@ export function ProductDetailModal({
               src={product.imageUrl}
               alt={product.title}
               category={product.category}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
           )}
         </div>

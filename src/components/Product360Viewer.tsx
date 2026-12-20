@@ -45,7 +45,9 @@ export function Product360Viewer({
   const [activeSide, setActiveSide] = useState<'front' | 'back'>('front');
 
   const hasVideo = Boolean(
-    videoUrl && (videoUrl.startsWith('blob:') || /\.(mp4|webm|mov)(\?.*)?$/i.test(videoUrl)),
+    !compact &&
+      videoUrl &&
+      (videoUrl.startsWith('blob:') || /\.(mp4|webm|mov)(\?.*)?$/i.test(videoUrl)),
   );
   const hasDistinctBack = Boolean(
     backImageUrl && backImageUrl.trim() && backImageUrl.trim() !== imageUrl.trim(),
@@ -133,7 +135,7 @@ export function Product360Viewer({
             src={shownImage}
             alt={activeSide === 'back' ? `${title} back` : title}
             category={category}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
           />
         </div>
 

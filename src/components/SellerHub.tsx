@@ -41,7 +41,6 @@ import {
   FASHION_TURNTABLE_VIDEO,
   formatKenyanDisplay,
   formatPrice,
-  STUDIO_IMAGE_PRESETS,
 } from '../lib/catalog';
 import {
   addPartnerAdmin,
@@ -1251,7 +1250,7 @@ export function SellerHub({
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <label className="block text-xs text-neutral-300">
-                    Front photo (saved directly to database)
+                    Cover photo (original picture saved to database)
                   </label>
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#F5F3EE] text-black hover:bg-[#E6E2D8] cursor-pointer whitespace-nowrap">
                     <Upload className="w-3.5 h-3.5" />
@@ -1274,22 +1273,22 @@ export function SellerHub({
                     <div className="w-16 h-16 rounded-md overflow-hidden bg-neutral-900 shrink-0 border border-white/10">
                       <SafeImage
                         src={form.imageUrl}
-                        alt={form.title || 'Selected front photo'}
+                        alt={form.title || 'Selected cover photo'}
                         category={form.category}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                     </div>
                     <div className="min-w-0 flex-1 text-xs">
                       <p className="font-medium text-[#F5F3EE]">
                         {form.imageUrl.startsWith('data:image/')
-                          ? 'Uploaded photo ready to save'
+                          ? 'Original cover photo ready to save'
                           : form.imageUrl.includes('image_31aa5883.png')
                           ? 'Default mannequin placeholder selected'
-                          : 'Selected photo URL'}
+                          : 'Selected cover photo URL'}
                       </p>
                       <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
                         {form.imageUrl.startsWith('data:image/')
-                          ? 'Will sync across every phone and visitor'
+                          ? 'Will appear uncropped on every card and device'
                           : form.imageUrl.includes('image_31aa5883.png')
                           ? 'Tap Upload photo above to replace this with your real picture'
                           : form.imageUrl}
@@ -1305,7 +1304,7 @@ export function SellerHub({
                   </div>
                 ) : (
                   <p className="text-[11px] text-amber-300/90">
-                    Tap <strong>Upload photo</strong> above to attach your real product photo, or paste a public link below.
+                    Tap <strong>Upload photo</strong> above to set your exact original picture as the product cover, or paste a public link below.
                   </p>
                 )}
 
@@ -1315,27 +1314,11 @@ export function SellerHub({
                   onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
                   placeholder={
                     form.imageUrl.startsWith('data:')
-                      ? 'Uploaded photo attached (paste https:// URL here to replace)'
+                      ? 'Original cover photo attached (paste https:// URL here to replace)'
                       : 'Or paste an https:// image link'
                   }
                   className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] placeholder-neutral-500"
                 />
-                <div className="flex flex-wrap gap-1.5">
-                  {STUDIO_IMAGE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() => setForm({ ...form, imageUrl: preset.url })}
-                      className={`px-2.5 py-1 text-[11px] rounded border ${
-                        form.imageUrl === preset.url
-                          ? 'bg-[#F5F3EE] border-[#F5F3EE] text-black'
-                          : 'border-white/15 text-neutral-400'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               {form.category === 'fashion' && (
