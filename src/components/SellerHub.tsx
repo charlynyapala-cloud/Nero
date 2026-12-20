@@ -386,8 +386,11 @@ export function SellerHub({
     setSavingProduct(true);
     setError('');
     try {
+      const resolvedImageUrl =
+        form.imageUrl.trim() || (form.backImageUrl ?? '').trim();
       const payload: ProductInput = {
         ...form,
+        imageUrl: resolvedImageUrl,
         variants: variantsText
           .split(',')
           .map((v) => v.trim())
@@ -396,7 +399,7 @@ export function SellerHub({
       };
       if (editingId) {
         await updateProduct(editingId, payload, {
-          updateImage: imageChanged,
+          updateImage: imageChanged || (!form.imageUrl.trim() && Boolean(resolvedImageUrl)),
           updateBackImage: backImageChanged,
         });
         showNotice('Product updated in database.');
@@ -837,9 +840,16 @@ export function SellerHub({
                             <p className="font-medium text-[#F5F3EE] truncate max-w-[240px]">
                               {product.title}
                             </p>
-                            <p className="text-xs font-mono text-neutral-500">
-                              {product.sku}
-                            </p>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <p className="text-xs font-mono text-neutral-500">
+                                {product.sku}
+                              </p>
+                              {!getProductCoverImage(product) && (
+                                <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
+                                  No photo
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -1292,10 +1302,10 @@ export function SellerHub({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-neutral-400">
+                  <p className="text-[11px] text-amber-300/90">
                     {form.imageUrl.includes('image_31aa5883.png')
                       ? 'This item has no valid cover photo yet. Upload your original photo above to show it on the card.'
-                      : 'Optional: upload your original photo above, or leave empty to show the neutral placeholder.'}
+                      : 'No cover photo attached yet — click "Upload photo" above so it displays in the store.'}
                   </p>
                 )}
 

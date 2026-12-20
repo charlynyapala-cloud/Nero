@@ -50,7 +50,9 @@ export async function compressImageToDataUrl(file: File): Promise<string> {
 
   // Keep the exact original image untouched if it already fits inside the limit
   if (/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
-    const rawDataUrl = await readFileAsDataUrl(file);
+    const rawDataUrl = (await readFileAsDataUrl(file))
+      .replace(/^data:image\/(jpeg|jpg|png|webp);base64,/i, (_, fmt) => `data:image/${fmt.toLowerCase()};base64,`)
+      .replace(/\s+/g, '');
     if (isValidImageDataUrl(rawDataUrl)) {
       return rawDataUrl;
     }
@@ -77,7 +79,7 @@ export async function compressImageToDataUrl(file: File): Promise<string> {
     for (const mime of mimeCandidates) {
       ctx.clearRect(0, 0, width, height);
       if (mime === 'image/jpeg') {
-        ctx.fillStyle = '#000000';
+        ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, width, height);
       }
       ctx.drawImage(img, 0, 0, width, height);

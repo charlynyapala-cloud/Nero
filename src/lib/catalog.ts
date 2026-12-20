@@ -18,12 +18,17 @@ export const GAMING_HERO_IMAGE = GAMING_PS4_IMAGE;
 export const WHATSAPP_LINE_PRIMARY = '254112018302'; // 0112018302
 export const WHATSAPP_LINE_SECONDARY = '254135064255'; // 0135064255
 
-export function getProductCoverImage(product: Pick<Product, 'id' | 'imageUrl'>): string {
-  const url = (product.imageUrl ?? '').trim();
-  if (!url || url.includes('image_31aa5883.png')) {
-    return '';
-  }
-  return url;
+export function getProductCoverImage(
+  product: Pick<Product, 'id' | 'imageUrl'> & { backImageUrl?: string | null },
+): string {
+  const clean = (raw?: string | null): string => {
+    const url = (raw ?? '').trim();
+    if (!url || url.includes('image_31aa5883.png') || url.startsWith('blob:')) {
+      return '';
+    }
+    return url;
+  };
+  return clean(product.imageUrl) || clean(product.backImageUrl);
 }
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
