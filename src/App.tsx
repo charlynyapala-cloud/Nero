@@ -13,6 +13,7 @@ import {
   buildWhatsAppUrl,
   DEFAULT_STORE_SETTINGS,
   DEMO_PREVIEW_PRODUCTS,
+  formatPrice,
   loadStoredCart,
   saveStoredCart,
 } from './lib/catalog';
@@ -23,6 +24,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { NeroBrand } from './components/NeroBrand';
 import { SpaceIntro } from './components/SpaceIntro';
 import { PortalLanding } from './components/PortalLanding';
+import { FashionShowcase } from './components/FashionShowcase';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { GamingServicesSection } from './components/GamingServicesSection';
@@ -196,16 +198,30 @@ function NeroStoreApp() {
     );
   };
 
+  const allFashionProducts = useMemo(
+    () =>
+      products.filter(
+        (p) => p.active && (p.category === 'fashion' || p.category === 'accessories'),
+      ),
+    [products],
+  );
+
   const fashionProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return products
-      .filter((p) => p.active && (p.category === 'fashion' || p.category === 'accessories'))
-      .filter((p) =>
-        !q
-          ? true
-          : p.title.toLowerCase().includes(q) || p.subcategory.toLowerCase().includes(q),
-      );
-  }, [products, searchQuery]);
+    return allFashionProducts.filter((p) =>
+      !q
+        ? true
+        : p.title.toLowerCase().includes(q) ||
+          p.subcategory.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q),
+    );
+  }, [allFashionProducts, searchQuery]);
+
+  const fashionStartingPrice = useMemo(() => {
+    if (allFashionProducts.length === 0) return undefined;
+    const min = Math.min(...allFashionProducts.map((p) => p.price));
+    return formatPrice(min, settings.currency);
+  }, [allFashionProducts, settings.currency]);
 
   const gamingProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -345,11 +361,20 @@ function NeroStoreApp() {
             onBrowseCatalog={() => navigate('home')}
           />
         ) : view === 'fashion' ? (
-          /* FASHION — Clean gallery white catalog; uploaded pieces rotate in 360° inside cards & detail view */
+          /* FASHION — Interactive moody detail showcase slider + full brand/detail/price collection grid */
           <div className="bg-[#F6F5F1] text-black">
+            {!loadingCatalog && allFashionProducts.length > 0 && (
+              <FashionShowcase
+                products={allFashionProducts}
+                currency={settings.currency}
+                onAddToCart={addToCart}
+                onSelectProduct={setSelectedProduct}
+              />
+            )}
+
             <section className="border-b border-black/[0.08]">
-              <div className="max-w-7xl mx-auto px-6 py-10 lg:py-14 flex flex-col md:flex-row md:items-end justify-between gap-6">
-                <div className="space-y-4 max-w-xl">
+              <div className="max-w-7xl mx-auto px-6 py-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div className="space-y-3 max-w-xl">
                   <button
                     type="button"
                     onClick={() => navigate('home')}
@@ -358,11 +383,11 @@ function NeroStoreApp() {
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Back to home
                   </button>
-                  <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-black leading-[1.05]">
+                  <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-black leading-[1.08]">
                     Nero Fashion
                   </h1>
-                  <p className="text-sm sm:text-base text-neutral-600 leading-relaxed">
-                    Structured outerwear, heavyweight hoodies, knitwear, and everyday statement pieces cut for clean proportions and lasting detail.
+                  <p className="text-sm text-neutral-600 leading-relaxed">
+                    Structured outerwear, heavyweight hoodies, knitwear, and everyday statement pieces with full sizing, garment details, and transparent pricing.
                   </p>
                 </div>
 
@@ -393,6 +418,10 @@ function NeroStoreApp() {
                     <div key={i} className="aspect-[4/5] rounded-xl bg-black/5 animate-pulse" />
                   ))}
                 </div>
+              ) : fashionProducts.length === 0 ? (
+                <p className="py-12 text-center text-sm text-neutral-600">
+                  No clothing pieces match your search.
+                </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {fashionProducts.map((product) => (
@@ -505,6 +534,7 @@ function NeroStoreApp() {
           /* HOME — Auto-scrolling spotlight showcase settling into the 50/50 split screen */
           <PortalLanding
             autoScrollStart={!showIntro}
+            fashionStartingPrice={fashionStartingPrice}
             onSelectFashion={() => navigate('fashion')}
             onSelectGaming={() => navigate('gaming')}
           />

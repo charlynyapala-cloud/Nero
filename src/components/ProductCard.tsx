@@ -66,23 +66,21 @@ export function ProductCard({
             isLight ? 'text-neutral-500' : 'text-neutral-400'
           }`}
         >
-          <span className="truncate">
-            {product.category === 'fashion'
-              ? 'Fashion'
-              : product.category === 'gaming'
-              ? 'Gaming'
-              : 'Accessories'}{' '}
+          <span className="truncate font-medium">
+            <span className={isLight ? 'text-neutral-900 font-semibold' : 'text-[#F5F3EE] font-semibold'}>
+              Nero
+            </span>{' '}
             <span aria-hidden="true">·</span> {product.subcategory}
           </span>
-          <span className="shrink-0 whitespace-nowrap opacity-75">
-            {outOfStock ? 'Sold out' : product.condition}
+          <span className="shrink-0 whitespace-nowrap opacity-80">
+            {outOfStock ? 'Sold out' : `${product.condition}`}
           </span>
         </div>
 
         <button
           type="button"
           onClick={() => onSelect(product)}
-          className="text-left focus-visible:outline-none rounded"
+          className="text-left focus-visible:outline-none rounded space-y-1.5"
         >
           <h3
             className={`text-base font-semibold leading-snug line-clamp-2 transition-colors ${
@@ -93,26 +91,57 @@ export function ProductCard({
           >
             {product.title}
           </h3>
+          {product.description ? (
+            <p
+              className={`text-xs leading-relaxed line-clamp-2 ${
+                isLight ? 'text-neutral-600' : 'text-neutral-400'
+              }`}
+            >
+              {product.description}
+            </p>
+          ) : null}
         </button>
+
+        {product.variants.length > 0 && (
+          <p
+            className={`text-[11px] leading-snug ${
+              isLight ? 'text-neutral-500' : 'text-neutral-400'
+            }`}
+          >
+            <span className="font-medium">
+              {isFashion ? 'Sizes:' : 'Options:'}
+            </span>{' '}
+            {product.variants.join(' · ')}
+            {!outOfStock && product.stock > 0 ? (
+              <>
+                {' '}
+                <span aria-hidden="true">·</span>{' '}
+                <span className="tabular-nums">{product.stock} left</span>
+              </>
+            ) : null}
+          </p>
+        )}
 
         <div
           className={`mt-auto pt-3 border-t flex items-center justify-between gap-3 ${
             isLight ? 'border-black/[0.08]' : 'border-white/[0.06]'
           }`}
         >
-          <div className="flex items-baseline gap-2">
-            <span
-              className={`font-mono text-[15px] font-semibold tabular-nums ${
-                isLight ? 'text-black' : 'text-[#F5F3EE]'
-              }`}
-            >
-              {formatPrice(product.price, currency)}
-            </span>
-            {product.compareAtPrice && product.compareAtPrice > product.price ? (
-              <span className="font-mono text-xs text-neutral-500 line-through tabular-nums">
-                {formatPrice(product.compareAtPrice, currency)}
+          <div className="flex flex-col">
+            <div className="flex items-baseline gap-2">
+              <span
+                className={`font-mono text-base font-semibold tabular-nums ${
+                  isLight ? 'text-black' : 'text-[#F5F3EE]'
+                }`}
+              >
+                {formatPrice(product.price, currency)}
               </span>
-            ) : null}
+              {product.compareAtPrice && product.compareAtPrice > product.price ? (
+                <span className="font-mono text-xs text-neutral-500 line-through tabular-nums">
+                  {formatPrice(product.compareAtPrice, currency)}
+                </span>
+              ) : null}
+            </div>
           </div>
 
           <button
