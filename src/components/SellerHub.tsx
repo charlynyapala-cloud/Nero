@@ -560,7 +560,7 @@ export function SellerHub({
         <div>
           <h1 className="text-3xl font-semibold text-[#F5F3EE] tracking-tight">Nero Console</h1>
           <p className="mt-1.5 text-sm text-neutral-400">
-            Private management for fashion 360° listings, consoles, live orders &amp; repair requests.
+            Cross-device photo sync active — manage fashion listings, consoles, live orders &amp; repairs.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">

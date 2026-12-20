@@ -147,7 +147,7 @@ export function FashionShowcase({
         className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/30 via-transparent to-black/25"
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 py-10 sm:py-14 lg:py-16 min-h-[560px] lg:min-h-[640px] flex flex-col justify-between">
+      <div className="relative z-10 max-w-7xl mx-auto px-6 pt-10 pb-20 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-20 min-h-[560px] lg:min-h-[640px] flex flex-col justify-between">
         {/* Top editorial row: clean brand signature + slide counter */}
         <div className="flex items-center justify-between gap-4 pb-6 lg:pb-0">
           <div className="inline-flex items-center gap-2.5 text-white/95">
