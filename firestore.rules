@@ -67,7 +67,7 @@ service cloud.firestore {
       return isValidMediaUrl(url) || (
         url is string &&
         url.size() <= 220000 &&
-        url.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        url.matches('^data:image/(jpeg|jpg|png|webp);base64,.*')
       );
     }
 

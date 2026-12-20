@@ -1134,6 +1134,16 @@ export function SellerHub({
             </div>
 
             <form onSubmit={handleSaveProduct} className="space-y-4">
+              {error && (
+                <div role="alert" className="px-4 py-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200 leading-relaxed">
+                  {error}
+                </div>
+              )}
+              {notice && (
+                <div className="px-4 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/35 text-xs text-emerald-300">
+                  {notice}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs text-neutral-300 mb-1.5">Title</label>
@@ -1487,6 +1497,12 @@ export function SellerHub({
                 </label>
               </div>
 
+              {error && (
+                <div role="alert" className="px-4 py-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200 leading-relaxed">
+                  {error}
+                </div>
+              )}
+
               <div className="pt-4 border-t border-white/10 flex justify-end gap-3">
                 <button
                   type="button"
@@ -1497,10 +1513,16 @@ export function SellerHub({
                 </button>
                 <button
                   type="submit"
-                  disabled={savingProduct}
+                  disabled={savingProduct || compressingFront || compressingBack}
                   className="px-6 py-2.5 text-sm font-semibold rounded-lg bg-[#F5F3EE] text-black disabled:opacity-50"
                 >
-                  {savingProduct ? 'Saving...' : editingId ? 'Save changes' : 'Publish item'}
+                  {compressingFront || compressingBack
+                    ? 'Preparing photo...'
+                    : savingProduct
+                    ? 'Saving...'
+                    : editingId
+                    ? 'Save changes'
+                    : 'Publish item'}
                 </button>
               </div>
             </form>

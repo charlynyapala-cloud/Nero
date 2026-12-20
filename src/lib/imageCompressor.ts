@@ -1,6 +1,6 @@
 export const MAX_PRODUCT_IMAGE_DATA_URL_LENGTH = 220000;
 
-const TARGET_DATA_URL_LENGTH = 180000;
+const TARGET_DATA_URL_LENGTH = 100000;
 const DATA_URL_REGEX = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export function isValidImageDataUrl(url: string): boolean {
