@@ -114,9 +114,9 @@ function NeroStoreApp() {
         if (!override) return item;
         return {
           ...item,
-          imageUrl: override.frontUrl || item.imageUrl,
-          backImageUrl: override.backUrl || item.backImageUrl,
-          videoUrl: override.videoUrl || item.videoUrl,
+          imageUrl: item.imageUrl || override.frontUrl || '',
+          backImageUrl: item.backImageUrl || override.backUrl || null,
+          videoUrl: item.videoUrl || override.videoUrl || null,
         };
       });
       setProducts(merged);
@@ -598,6 +598,7 @@ function NeroStoreApp() {
       <CartDrawer
         isOpen={cartOpen}
         items={cart}
+        products={products}
         settings={settings}
         user={user}
         onClose={() => setCartOpen(false)}

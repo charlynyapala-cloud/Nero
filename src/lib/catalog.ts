@@ -450,7 +450,11 @@ export function loadStoredCart(): CartItem[] {
 
 export function saveStoredCart(items: CartItem[]): void {
   try {
-    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items.slice(0, 20)));
+    const compact = items.slice(0, 20).map((item) => ({
+      ...item,
+      imageUrl: item.imageUrl.startsWith('data:') ? '' : item.imageUrl,
+    }));
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(compact));
   } catch {
     // Ignore storage quota issues
   }

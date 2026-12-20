@@ -60,6 +60,7 @@ import {
 import { SafeImage } from './SafeImage';
 import { TurntableVideoGenerator } from './TurntableVideoGenerator';
 import { saveLocalMediaSlot } from '../lib/localMedia';
+import { compressImageToDataUrl } from '../lib/imageCompressor';
 
 interface SellerHubProps {
   user: User | null;
@@ -84,7 +85,7 @@ const EMPTY_PRODUCT_FORM: ProductInput = {
   stock: 10,
   condition: 'New',
   variants: [],
-  imageUrl: STUDIO_IMAGE_PRESETS[0].url,
+  imageUrl: '',
   backImageUrl: null,
   videoUrl: null,
   sku: '',
@@ -149,8 +150,8 @@ export function SellerHub({
   const [savingProduct, setSavingProduct] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [frontFile, setFrontFile] = useState<File | null>(null);
-  const [backFile, setBackFile] = useState<File | null>(null);
+  const [compressingFront, setCompressingFront] = useState(false);
+  const [compressingBack, setCompressingBack] = useState(false);
   const [videoFile, setVideoFile] = useState<File | null>(null);
 
   // Settings & partner admin state
@@ -255,8 +256,8 @@ export function SellerHub({
       sku: `NR-${Math.floor(100 + Math.random() * 899)}`,
     });
     setVariantsText('S, M, L, XL');
-    setFrontFile(null);
-    setBackFile(null);
+    setCompressingFront(false);
+    setCompressingBack(false);
     setVideoFile(null);
     setEditorOpen(true);
     setError('');
@@ -282,15 +283,45 @@ export function SellerHub({
       active: product.active,
     });
     setVariantsText(product.variants.join(', '));
-    setFrontFile(null);
-    setBackFile(null);
+    setCompressingFront(false);
+    setCompressingBack(false);
     setVideoFile(null);
     setEditorOpen(true);
     setError('');
   };
 
+  const handlePhotoUpload = async (file: File | null, slot: 'front' | 'back') => {
+    if (!file) return;
+    setError('');
+    if (slot === 'front') setCompressingFront(true);
+    else setCompressingBack(true);
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      if (slot === 'front') {
+        setForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+        showNotice('Front photo ready — it will appear on every phone and device once saved.');
+      } else {
+        setForm((prev) => ({ ...prev, backImageUrl: dataUrl }));
+        showNotice('Back photo ready — it will appear on every phone and device once saved.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to process photo.');
+    } finally {
+      if (slot === 'front') setCompressingFront(false);
+      else setCompressingBack(false);
+    }
+  };
+
   const handleSaveProduct = async (e: FormEvent) => {
     e.preventDefault();
+    if (compressingFront || compressingBack) {
+      setError('Please wait a moment for your photo to finish preparing.');
+      return;
+    }
+    if (!form.imageUrl.trim()) {
+      setError('Please upload a front photo from your phone or paste an image link before publishing.');
+      return;
+    }
     setSavingProduct(true);
     setError('');
     try {
@@ -313,23 +344,19 @@ export function SellerHub({
         showNotice('Default post saved to your live store with your changes.');
       } else if (editingId) {
         await updateProduct(editingId, payload);
-        showNotice('Product updated.');
+        showNotice('Product updated across all devices.');
       } else {
         await createProduct(payload);
         onDefaultsRestored();
-        showNotice('Product published.');
+        showNotice('Product published — now visible on every phone and device.');
       }
       const mediaKey = payload.sku
         .trim()
         .toUpperCase()
         .replace(/[^A-Z0-9_-]/g, '-');
-      if (mediaKey) {
-        if (frontFile) await saveLocalMediaSlot(mediaKey, 'front', frontFile);
-        if (backFile) await saveLocalMediaSlot(mediaKey, 'back', backFile);
-        if (videoFile) await saveLocalMediaSlot(mediaKey, 'video', videoFile);
+      if (mediaKey && videoFile) {
+        await saveLocalMediaSlot(mediaKey, 'video', videoFile);
       }
-      setFrontFile(null);
-      setBackFile(null);
       setVideoFile(null);
       setEditorOpen(false);
       await onRefreshCatalog();
@@ -1231,29 +1258,75 @@ export function SellerHub({
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
                   <label className="block text-xs text-neutral-300">
-                    Front photo (upload from device or paste URL)
+                    Front photo (syncs to every phone &amp; customer)
                   </label>
-                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded border border-white/20 text-[#F5F3EE] hover:bg-white/10 cursor-pointer">
-                    <Upload className="w-3 h-3" />
-                    <span>{frontFile ? frontFile.name.slice(0, 18) : 'Upload photo'}</span>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#F5F3EE] text-black hover:bg-[#E6E2D8] cursor-pointer whitespace-nowrap">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{compressingFront ? 'Preparing...' : 'Upload photo'}</span>
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={compressingFront}
                       className="hidden"
-                      onChange={(e) => setFrontFile(e.target.files?.[0] ?? null)}
+                      onChange={(e) => {
+                        void handlePhotoUpload(e.target.files?.[0] ?? null, 'front');
+                        e.target.value = '';
+                      }}
                     />
                   </label>
                 </div>
+
+                {form.imageUrl ? (
+                  <div className="flex items-center gap-3 p-2.5 rounded-lg bg-black border border-white/15">
+                    <div className="w-16 h-16 rounded-md overflow-hidden bg-neutral-900 shrink-0 border border-white/10">
+                      <SafeImage
+                        src={form.imageUrl}
+                        alt={form.title || 'Selected front photo'}
+                        category={form.category}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 text-xs">
+                      <p className="font-medium text-[#F5F3EE]">
+                        {form.imageUrl.startsWith('data:image/')
+                          ? 'Uploaded photo ready for all devices'
+                          : 'Selected photo URL'}
+                      </p>
+                      <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
+                        {form.imageUrl.startsWith('data:image/')
+                          ? 'Saved directly to your live store database'
+                          : form.imageUrl}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, imageUrl: '' })}
+                      className="px-2.5 py-1 text-[11px] text-neutral-400 hover:text-red-400"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-amber-300/90">
+                    Tap <strong>Upload photo</strong> above to add your real product photo, or paste a link below.
+                  </p>
+                )}
+
                 <input
                   type="text"
-                  value={form.imageUrl}
+                  value={form.imageUrl.startsWith('data:') ? '' : form.imageUrl}
                   onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE]"
+                  placeholder={
+                    form.imageUrl.startsWith('data:')
+                      ? 'Uploaded photo attached (paste URL here to replace)'
+                      : 'Or paste an https:// image link'
+                  }
+                  className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] placeholder-neutral-500"
                 />
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {STUDIO_IMAGE_PRESETS.map((preset) => (
                     <button
                       key={preset.url}
@@ -1273,37 +1346,73 @@ export function SellerHub({
 
               {form.category === 'fashion' && (
                 <div className="space-y-4 pt-2 border-t border-white/10">
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-3">
                       <label className="block text-xs text-neutral-300">
-                        Back photo (optional — shows Front / Back toggle or builds a 360° video)
+                        Back photo (optional — syncs to every phone)
                       </label>
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded border border-white/20 text-[#F5F3EE] hover:bg-white/10 cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded border border-white/20 text-[#F5F3EE] hover:bg-white/10 cursor-pointer whitespace-nowrap">
                         <Upload className="w-3 h-3" />
-                        <span>{backFile ? backFile.name.slice(0, 18) : 'Upload back'}</span>
+                        <span>{compressingBack ? 'Preparing...' : 'Upload back'}</span>
                         <input
                           type="file"
                           accept="image/*"
+                          disabled={compressingBack}
                           className="hidden"
-                          onChange={(e) => setBackFile(e.target.files?.[0] ?? null)}
+                          onChange={(e) => {
+                            void handlePhotoUpload(e.target.files?.[0] ?? null, 'back');
+                            e.target.value = '';
+                          }}
                         />
                       </label>
                     </div>
+                    {form.backImageUrl ? (
+                      <div className="flex items-center gap-3 p-2 rounded-lg bg-black border border-white/15">
+                        <div className="w-12 h-12 rounded overflow-hidden bg-neutral-900 shrink-0">
+                          <SafeImage
+                            src={form.backImageUrl}
+                            alt="Selected back photo"
+                            category={form.category}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <span className="text-[11px] text-neutral-300 flex-1">
+                          {form.backImageUrl.startsWith('data:image/')
+                            ? 'Back photo ready for all devices'
+                            : 'Back photo URL attached'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, backImageUrl: null })}
+                          className="text-[11px] text-neutral-400 hover:text-red-400 px-2"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : null}
                     <input
                       type="text"
-                      value={form.backImageUrl ?? ''}
+                      value={
+                        form.backImageUrl && !form.backImageUrl.startsWith('data:')
+                          ? form.backImageUrl
+                          : ''
+                      }
                       onChange={(e) =>
                         setForm({ ...form, backImageUrl: e.target.value.trim() || null })
                       }
-                      placeholder="Paste back photo URL or upload above"
-                      className="w-full px-3.5 py-2 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE]"
+                      placeholder={
+                        form.backImageUrl?.startsWith('data:')
+                          ? 'Uploaded back photo attached (paste URL here to replace)'
+                          : 'Paste back photo URL or upload above'
+                      }
+                      className="w-full px-3.5 py-2 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] placeholder-neutral-500"
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-xs text-neutral-300">
-                        Video (.mp4/.webm — upload from device or paste link)
+                        Video (.mp4/.webm — optional)
                       </label>
                       <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded border border-white/20 text-[#F5F3EE] hover:bg-white/10 cursor-pointer">
                         <Upload className="w-3 h-3" />
@@ -1335,7 +1444,7 @@ export function SellerHub({
                       </button>
                     </div>
                     <p className="mt-1.5 text-[10px] text-neutral-500">
-                      Device uploads are saved locally in this browser for instant playback. Paste a web URL to display across every visitor’s device.
+                      Uploaded photos automatically sync across every phone. Videos need a public web link to play on other visitors’ phones.
                     </p>
                   </div>
 
