@@ -41,7 +41,7 @@ export function ProductCard({
             videoUrl={product.videoUrl}
             category={product.category}
             aspectClass="aspect-[4/3]"
-            surface={isLight ? 'light' : 'dark'}
+            surface="light"
             compact
           />
         </div>

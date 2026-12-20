@@ -12,6 +12,7 @@ interface Product360ViewerProps {
   aspectClass?: string;
   surface?: 'dark' | 'light';
   compact?: boolean;
+  showcaseKey?: string;
 }
 
 /**
@@ -29,6 +30,7 @@ export function Product360Viewer({
   aspectClass = 'aspect-[4/3]',
   surface = 'dark',
   compact = false,
+  showcaseKey = '',
 }: Product360ViewerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const dragRef = useRef<{ active: boolean; startX: number; startTime: number }>({
@@ -43,6 +45,7 @@ export function Product360Viewer({
   const [progress, setProgress] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [activeSide, setActiveSide] = useState<'front' | 'back'>('front');
+  const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
 
   const hasVideo = Boolean(
     !compact &&
@@ -119,24 +122,62 @@ export function Product360Viewer({
   };
 
   const displayAngle = Math.round(progress * 360) % 360;
-  const bgClass = surface === 'light' ? 'bg-[#ECEAE4]' : 'bg-black';
+  const bgClass = surface === 'light' ? 'bg-white' : 'bg-black';
   const controlText = surface === 'light' ? 'text-neutral-700' : 'text-neutral-400';
 
   if (!hasVideo) {
     const shownImage =
       activeSide === 'back' && hasDistinctBack && backImageUrl ? backImageUrl : imageUrl;
+    const animKey = `${shownImage}-${activeSide}-${showcaseKey}`;
+
+    const handleStageMove = (e: PointerEvent<HTMLDivElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
+      const py = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
+      setTilt({
+        rx: Number((-py * 10).toFixed(2)),
+        ry: Number((px * 12).toFixed(2)),
+      });
+    };
+
+    const handleStageLeave = () => {
+      setTilt({ rx: 0, ry: 0 });
+    };
 
     return (
       <div className="relative flex flex-col w-full">
         <div
-          className={`relative w-full ${aspectClass} overflow-hidden flex items-center justify-center ${bgClass}`}
+          onPointerMove={handleStageMove}
+          onPointerLeave={handleStageLeave}
+          className={`relative w-full ${aspectClass} overflow-hidden flex items-center justify-center p-4 sm:p-6 ${bgClass}`}
         >
-          <SafeImage
-            src={shownImage}
-            alt={activeSide === 'back' ? `${title} back` : title}
-            category={category}
-            className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-          />
+          {surface === 'light' && shownImage && (
+            <div className="shoe-stage-shadow" aria-hidden="true" />
+          )}
+
+          <div
+            key={animKey}
+            className="shoe-glide-in relative z-10 w-full h-full flex items-center justify-center"
+          >
+            <div
+              className="w-full h-full flex items-center justify-center transition-transform duration-300 ease-out"
+              style={{
+                transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+              }}
+            >
+              <div className="shoe-stage-float w-full h-full flex items-center justify-center">
+                <SafeImage
+                  src={shownImage}
+                  alt={activeSide === 'back' ? `${title} back` : title}
+                  category={category}
+                  tone={surface}
+                  className={`w-full h-full object-contain ${
+                    shownImage ? 'drop-shadow-[0_14px_22px_rgba(0,0,0,0.22)]' : ''
+                  }`}
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         {!compact && hasDistinctBack && (

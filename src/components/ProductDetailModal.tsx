@@ -80,7 +80,7 @@ export function ProductDetailModal({
           <X className="w-4 h-4" />
         </button>
 
-        <div className={isFashion ? 'p-4 sm:p-6 bg-[#ECEAE4] flex items-center' : 'bg-black aspect-[4/3] md:aspect-auto md:min-h-[440px]'}>
+        <div className={isFashion ? 'p-4 sm:p-6 bg-white flex items-center' : 'bg-black aspect-[4/3] md:aspect-auto md:min-h-[440px]'}>
           {isFashion ? (
             <Product360Viewer
               title={product.title}
@@ -90,6 +90,7 @@ export function ProductDetailModal({
               category={product.category}
               aspectClass="aspect-[4/4]"
               surface="light"
+              showcaseKey={selectedVariant}
             />
           ) : (
             <SafeImage

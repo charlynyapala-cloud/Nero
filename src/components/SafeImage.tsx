@@ -7,9 +7,16 @@ interface SafeImageProps {
   alt: string;
   category?: ProductCategory;
   className?: string;
+  tone?: 'dark' | 'light';
 }
 
-export function SafeImage({ src, alt, category, className = '' }: SafeImageProps) {
+export function SafeImage({
+  src,
+  alt,
+  category,
+  className = '',
+  tone = 'dark',
+}: SafeImageProps) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -20,12 +27,16 @@ export function SafeImage({ src, alt, category, className = '' }: SafeImageProps
     const Icon = category === 'fashion' ? Shirt : category === 'gaming' ? Gamepad2 : Package;
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#121212] via-[#070708] to-black text-neutral-500 ${className}`}
+        className={`flex flex-col items-center justify-center gap-2 ${
+          tone === 'light'
+            ? 'bg-neutral-50 text-neutral-400 rounded-lg border border-black/[0.06]'
+            : 'bg-gradient-to-br from-[#121212] via-[#070708] to-black text-neutral-500'
+        } ${className}`}
         role="img"
         aria-label={alt}
       >
         <Icon className="w-8 h-8 stroke-[1.5]" />
-        <span className="text-xs text-neutral-500 max-w-[80%] text-center truncate px-2">{alt}</span>
+        <span className="text-xs max-w-[80%] text-center truncate px-2">{alt}</span>
       </div>
     );
   }
