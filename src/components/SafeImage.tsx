@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Gamepad2, Package, Shirt } from 'lucide-react';
 import type { ProductCategory } from '../types/store';
 
@@ -11,6 +11,10 @@ interface SafeImageProps {
 
 export function SafeImage({ src, alt, category, className = '' }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     const Icon = category === 'fashion' ? Shirt : category === 'gaming' ? Gamepad2 : Package;

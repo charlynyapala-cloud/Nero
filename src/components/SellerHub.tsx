@@ -59,7 +59,8 @@ import {
 } from '../services/storeService';
 import { SafeImage } from './SafeImage';
 import { TurntableVideoGenerator } from './TurntableVideoGenerator';
-import { saveLocalMediaSlot } from '../lib/localMedia';
+import { clearLocalMediaSlot, saveLocalMediaSlot } from '../lib/localMedia';
+import { compressImageToDataUrl } from '../lib/imageCompressor';
 
 interface SellerHubProps {
   user: User | null;
@@ -84,7 +85,7 @@ const EMPTY_PRODUCT_FORM: ProductInput = {
   stock: 10,
   condition: 'New',
   variants: [],
-  imageUrl: STUDIO_IMAGE_PRESETS[0].url,
+  imageUrl: '',
   backImageUrl: null,
   videoUrl: null,
   sku: '',
@@ -149,8 +150,8 @@ export function SellerHub({
   const [savingProduct, setSavingProduct] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [frontFile, setFrontFile] = useState<File | null>(null);
-  const [backFile, setBackFile] = useState<File | null>(null);
+  const [preparingFront, setPreparingFront] = useState(false);
+  const [preparingBack, setPreparingBack] = useState(false);
   const [videoFile, setVideoFile] = useState<File | null>(null);
 
   // Settings & partner admin state
@@ -255,8 +256,8 @@ export function SellerHub({
       sku: `NR-${Math.floor(100 + Math.random() * 899)}`,
     });
     setVariantsText('S, M, L, XL');
-    setFrontFile(null);
-    setBackFile(null);
+    setPreparingFront(false);
+    setPreparingBack(false);
     setVideoFile(null);
     setEditorOpen(true);
     setError('');
@@ -274,23 +275,55 @@ export function SellerHub({
       stock: product.stock,
       condition: product.condition,
       variants: product.variants,
-      imageUrl: product.imageUrl,
-      backImageUrl: product.backImageUrl ?? null,
-      videoUrl: product.videoUrl ?? null,
+      imageUrl: product.imageUrl.startsWith('blob:') ? '' : product.imageUrl,
+      backImageUrl: product.backImageUrl?.startsWith('blob:')
+        ? null
+        : product.backImageUrl ?? null,
+      videoUrl: product.videoUrl?.startsWith('blob:') ? null : product.videoUrl ?? null,
       sku: product.sku,
       featured: product.featured,
       active: product.active,
     });
     setVariantsText(product.variants.join(', '));
-    setFrontFile(null);
-    setBackFile(null);
+    setPreparingFront(false);
+    setPreparingBack(false);
     setVideoFile(null);
     setEditorOpen(true);
     setError('');
   };
 
+  const handlePhotoUpload = async (file: File | null, slot: 'front' | 'back') => {
+    if (!file) return;
+    setError('');
+    if (slot === 'front') setPreparingFront(true);
+    else setPreparingBack(true);
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      if (slot === 'front') {
+        setForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+        showNotice('Front photo ready — tap Save/Publish to sync it across every device.');
+      } else {
+        setForm((prev) => ({ ...prev, backImageUrl: dataUrl }));
+        showNotice('Back photo ready — tap Save/Publish to sync it across every device.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to process photo.');
+    } finally {
+      if (slot === 'front') setPreparingFront(false);
+      else setPreparingBack(false);
+    }
+  };
+
   const handleSaveProduct = async (e: FormEvent) => {
     e.preventDefault();
+    if (preparingFront || preparingBack) {
+      setError('Please wait a moment for your photo to finish preparing.');
+      return;
+    }
+    if (!form.imageUrl.trim()) {
+      setError('Please upload a front photo or paste an image link before saving.');
+      return;
+    }
     setSavingProduct(true);
     setError('');
     try {
@@ -313,23 +346,21 @@ export function SellerHub({
         showNotice('Default post saved to your live store with your changes.');
       } else if (editingId) {
         await updateProduct(editingId, payload);
-        showNotice('Product updated.');
+        showNotice('Product updated in database.');
       } else {
         await createProduct(payload);
         onDefaultsRestored();
-        showNotice('Product published.');
+        showNotice('Product published to database.');
       }
       const mediaKey = payload.sku
         .trim()
         .toUpperCase()
         .replace(/[^A-Z0-9_-]/g, '-');
       if (mediaKey) {
-        if (frontFile) await saveLocalMediaSlot(mediaKey, 'front', frontFile);
-        if (backFile) await saveLocalMediaSlot(mediaKey, 'back', backFile);
+        await clearLocalMediaSlot(mediaKey, 'front').catch(() => {});
+        await clearLocalMediaSlot(mediaKey, 'back').catch(() => {});
         if (videoFile) await saveLocalMediaSlot(mediaKey, 'video', videoFile);
       }
-      setFrontFile(null);
-      setBackFile(null);
       setVideoFile(null);
       setEditorOpen(false);
       await onRefreshCatalog();
@@ -1217,26 +1248,77 @@ export function SellerHub({
                 />
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs text-neutral-300">Front photo</label>
-                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded border border-white/20 text-[#F5F3EE] hover:bg-white/10 cursor-pointer">
-                    <Upload className="w-3 h-3" />
-                    <span>{frontFile ? frontFile.name.slice(0, 18) : 'Upload photo'}</span>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <label className="block text-xs text-neutral-300">
+                    Front photo (saved directly to database)
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#F5F3EE] text-black hover:bg-[#E6E2D8] cursor-pointer whitespace-nowrap">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{preparingFront ? 'Preparing...' : 'Upload photo'}</span>
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={preparingFront}
                       className="hidden"
-                      onChange={(e) => setFrontFile(e.target.files?.[0] ?? null)}
+                      onChange={(e) => {
+                        void handlePhotoUpload(e.target.files?.[0] ?? null, 'front');
+                        e.target.value = '';
+                      }}
                     />
                   </label>
                 </div>
+
+                {form.imageUrl ? (
+                  <div className="flex items-center gap-3 p-2.5 rounded-lg bg-black border border-white/15">
+                    <div className="w-16 h-16 rounded-md overflow-hidden bg-neutral-900 shrink-0 border border-white/10">
+                      <SafeImage
+                        src={form.imageUrl}
+                        alt={form.title || 'Selected front photo'}
+                        category={form.category}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 text-xs">
+                      <p className="font-medium text-[#F5F3EE]">
+                        {form.imageUrl.startsWith('data:image/')
+                          ? 'Uploaded photo ready to save'
+                          : form.imageUrl.includes('image_31aa5883.png')
+                          ? 'Default mannequin placeholder selected'
+                          : 'Selected photo URL'}
+                      </p>
+                      <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
+                        {form.imageUrl.startsWith('data:image/')
+                          ? 'Will sync across every phone and visitor'
+                          : form.imageUrl.includes('image_31aa5883.png')
+                          ? 'Tap Upload photo above to replace this with your real picture'
+                          : form.imageUrl}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, imageUrl: '' })}
+                      className="px-2.5 py-1 text-[11px] text-neutral-400 hover:text-red-400"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-amber-300/90">
+                    Tap <strong>Upload photo</strong> above to attach your real product photo, or paste a public link below.
+                  </p>
+                )}
+
                 <input
                   type="text"
-                  required
-                  value={form.imageUrl}
+                  value={form.imageUrl.startsWith('data:') ? '' : form.imageUrl}
                   onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE]"
+                  placeholder={
+                    form.imageUrl.startsWith('data:')
+                      ? 'Uploaded photo attached (paste https:// URL here to replace)'
+                      : 'Or paste an https:// image link'
+                  }
+                  className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] placeholder-neutral-500"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   {STUDIO_IMAGE_PRESETS.map((preset) => (
@@ -1258,30 +1340,66 @@ export function SellerHub({
 
               {form.category === 'fashion' && (
                 <div className="space-y-4 pt-2 border-t border-white/10">
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-3">
                       <label className="block text-xs text-neutral-300">
-                        Back photo (optional)
+                        Back photo (optional — saved to database)
                       </label>
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded border border-white/20 text-[#F5F3EE] hover:bg-white/10 cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded border border-white/20 text-[#F5F3EE] hover:bg-white/10 cursor-pointer whitespace-nowrap">
                         <Upload className="w-3 h-3" />
-                        <span>{backFile ? backFile.name.slice(0, 18) : 'Upload back'}</span>
+                        <span>{preparingBack ? 'Preparing...' : 'Upload back'}</span>
                         <input
                           type="file"
                           accept="image/*"
+                          disabled={preparingBack}
                           className="hidden"
-                          onChange={(e) => setBackFile(e.target.files?.[0] ?? null)}
+                          onChange={(e) => {
+                            void handlePhotoUpload(e.target.files?.[0] ?? null, 'back');
+                            e.target.value = '';
+                          }}
                         />
                       </label>
                     </div>
+                    {form.backImageUrl ? (
+                      <div className="flex items-center gap-3 p-2 rounded-lg bg-black border border-white/15">
+                        <div className="w-12 h-12 rounded overflow-hidden bg-neutral-900 shrink-0">
+                          <SafeImage
+                            src={form.backImageUrl}
+                            alt="Selected back photo"
+                            category={form.category}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <span className="text-[11px] text-neutral-300 flex-1">
+                          {form.backImageUrl.startsWith('data:image/')
+                            ? 'Back photo ready to save'
+                            : 'Back photo URL attached'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, backImageUrl: null })}
+                          className="text-[11px] text-neutral-400 hover:text-red-400 px-2"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : null}
                     <input
                       type="text"
-                      value={form.backImageUrl ?? ''}
+                      value={
+                        form.backImageUrl && !form.backImageUrl.startsWith('data:')
+                          ? form.backImageUrl
+                          : ''
+                      }
                       onChange={(e) =>
                         setForm({ ...form, backImageUrl: e.target.value.trim() || null })
                       }
-                      placeholder="Paste back photo URL or upload above"
-                      className="w-full px-3.5 py-2 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE]"
+                      placeholder={
+                        form.backImageUrl?.startsWith('data:')
+                          ? 'Uploaded back photo attached (paste URL here to replace)'
+                          : 'Paste back photo URL or upload above'
+                      }
+                      className="w-full px-3.5 py-2 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] placeholder-neutral-500"
                     />
                   </div>
 
@@ -1320,7 +1438,7 @@ export function SellerHub({
                       </button>
                     </div>
                     <p className="mt-1.5 text-[10px] text-neutral-500">
-                      Uploaded files preview instantly on this device. Paste a public image/video link for all visitors.
+                      Uploaded photos save directly to the database for all visitors. Videos require a public link to play across devices.
                     </p>
                   </div>
 
@@ -1363,6 +1481,15 @@ export function SellerHub({
                 </label>
               </div>
 
+              {error && (
+                <div
+                  role="alert"
+                  className="px-4 py-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200 leading-relaxed"
+                >
+                  {error}
+                </div>
+              )}
+
               <div className="pt-4 border-t border-white/10 flex justify-end gap-3">
                 <button
                   type="button"
@@ -1373,10 +1500,16 @@ export function SellerHub({
                 </button>
                 <button
                   type="submit"
-                  disabled={savingProduct}
+                  disabled={savingProduct || preparingFront || preparingBack}
                   className="px-6 py-2.5 text-sm font-semibold rounded-lg bg-[#F5F3EE] text-black disabled:opacity-50"
                 >
-                  {savingProduct ? 'Saving...' : editingId ? 'Save changes' : 'Publish item'}
+                  {preparingFront || preparingBack
+                    ? 'Preparing photo...'
+                    : savingProduct
+                    ? 'Saving...'
+                    : editingId
+                    ? 'Save changes'
+                    : 'Publish item'}
                 </button>
               </div>
             </form>

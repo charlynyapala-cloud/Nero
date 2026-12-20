@@ -112,8 +112,6 @@ function NeroStoreApp() {
         if (!override) return item;
         return {
           ...item,
-          imageUrl: override.frontUrl || item.imageUrl,
-          backImageUrl: override.backUrl || item.backImageUrl,
           videoUrl: override.videoUrl || item.videoUrl,
         };
       });
@@ -568,6 +566,7 @@ function NeroStoreApp() {
       <CartDrawer
         isOpen={cartOpen}
         items={cart}
+        products={products}
         settings={settings}
         user={user}
         onClose={() => setCartOpen(false)}
