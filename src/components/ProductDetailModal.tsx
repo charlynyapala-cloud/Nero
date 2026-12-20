@@ -5,6 +5,7 @@ import {
   buildProductInquiryMessage,
   buildWhatsAppUrl,
   formatPrice,
+  getProductCoverImage,
 } from '../lib/catalog';
 import { SafeImage } from './SafeImage';
 import { Product360Viewer } from './Product360Viewer';
@@ -47,6 +48,7 @@ export function ProductDetailModal({
 
   const outOfStock = product.stock <= 0;
   const isFashion = product.category === 'fashion';
+  const coverImageUrl = getProductCoverImage(product);
   const inquiry = buildProductInquiryMessage(product, selectedVariant, currency);
 
   return (
@@ -82,7 +84,7 @@ export function ProductDetailModal({
           {isFashion ? (
             <Product360Viewer
               title={product.title}
-              imageUrl={product.imageUrl}
+              imageUrl={coverImageUrl}
               backImageUrl={product.backImageUrl}
               videoUrl={product.videoUrl}
               category={product.category}
@@ -91,7 +93,7 @@ export function ProductDetailModal({
             />
           ) : (
             <SafeImage
-              src={product.imageUrl}
+              src={coverImageUrl}
               alt={product.title}
               category={product.category}
               className="h-full w-full object-contain"

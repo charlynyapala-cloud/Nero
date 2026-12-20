@@ -38,9 +38,9 @@ import {
   buildOrderBuyerMessage,
   buildServiceRequestMessage,
   buildWhatsAppUrl,
-  FASHION_TURNTABLE_VIDEO,
   formatKenyanDisplay,
   formatPrice,
+  getProductCoverImage,
 } from '../lib/catalog';
 import {
   addPartnerAdmin,
@@ -49,7 +49,6 @@ import {
   fetchPartnerAdmins,
   removePartnerAdmin,
   saveStoreSettings,
-  seedStarterCatalog,
   subscribeAdminOrders,
   subscribeAdminServiceRequests,
   updateOrderStatus,
@@ -58,7 +57,6 @@ import {
 } from '../services/storeService';
 import { SafeImage } from './SafeImage';
 import { TurntableVideoGenerator } from './TurntableVideoGenerator';
-import { clearLocalMediaSlot, saveLocalMediaSlot } from '../lib/localMedia';
 import { compressImageToDataUrl } from '../lib/imageCompressor';
 
 interface SellerHubProps {
@@ -69,8 +67,6 @@ interface SellerHubProps {
   onSignIn: () => Promise<User | null>;
   onSignOut: () => Promise<void>;
   onRefreshCatalog: () => Promise<void>;
-  onDefaultsCleared: () => void;
-  onDefaultsRestored: () => void;
   onSettingsUpdated: (settings: StoreSettings) => void;
 }
 
@@ -121,8 +117,6 @@ export function SellerHub({
   onSignIn,
   onSignOut,
   onRefreshCatalog,
-  onDefaultsCleared,
-  onDefaultsRestored,
   onSettingsUpdated,
 }: SellerHubProps) {
   const [tab, setTab] = useState<'products' | 'orders' | 'services' | 'settings' | 'access'>('orders');
@@ -147,11 +141,11 @@ export function SellerHub({
   const [form, setForm] = useState<ProductInput>(EMPTY_PRODUCT_FORM);
   const [variantsText, setVariantsText] = useState('S, M, L, XL');
   const [savingProduct, setSavingProduct] = useState(false);
-  const [seeding, setSeeding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [preparingFront, setPreparingFront] = useState(false);
   const [preparingBack, setPreparingBack] = useState(false);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [imageChanged, setImageChanged] = useState(false);
+  const [backImageChanged, setBackImageChanged] = useState(false);
 
   // Settings & partner admin state
   const [settingsForm, setSettingsForm] = useState<StoreSettings>(settings);
@@ -257,7 +251,8 @@ export function SellerHub({
     setVariantsText('S, M, L, XL');
     setPreparingFront(false);
     setPreparingBack(false);
-    setVideoFile(null);
+    setImageChanged(false);
+    setBackImageChanged(false);
     setEditorOpen(true);
     setError('');
   };
@@ -286,7 +281,8 @@ export function SellerHub({
     setVariantsText(product.variants.join(', '));
     setPreparingFront(false);
     setPreparingBack(false);
-    setVideoFile(null);
+    setImageChanged(false);
+    setBackImageChanged(false);
     setEditorOpen(true);
     setError('');
   };
@@ -300,13 +296,15 @@ export function SellerHub({
       const dataUrl = await compressImageToDataUrl(file);
       if (slot === 'front') {
         setForm((prev) => ({ ...prev, imageUrl: dataUrl }));
-        showNotice('Front photo ready — tap Save/Publish to sync it across every device.');
+        setImageChanged(true);
+        showNotice('Cover photo ready — tap Save/Publish to upload it to the database.');
       } else {
         setForm((prev) => ({ ...prev, backImageUrl: dataUrl }));
-        showNotice('Back photo ready — tap Save/Publish to sync it across every device.');
+        setBackImageChanged(true);
+        showNotice('Back photo ready — tap Save/Publish to upload it to the database.');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to process photo.');
+      setError(err instanceof Error ? err.message : 'Unable to upload photo. Please try a different image.');
     } finally {
       if (slot === 'front') setPreparingFront(false);
       else setPreparingBack(false);
@@ -319,8 +317,8 @@ export function SellerHub({
       setError('Please wait a moment for your photo to finish preparing.');
       return;
     }
-    if (!form.imageUrl.trim()) {
-      setError('Please upload a front photo or paste an image link before saving.');
+    if (imageChanged && form.imageUrl.includes('image_31aa5883.png')) {
+      setError('Please upload your original product photo instead of the old placeholder image.');
       return;
     }
     setSavingProduct(true);
@@ -334,34 +332,19 @@ export function SellerHub({
           .filter(Boolean)
           .slice(0, 10),
       };
-      if (editingId && editingId.startsWith('preview-')) {
-        // Save edited default starter item as a real Firestore product (and seed siblings so prices stay editable)
-        const editedIndex = Number(editingId.replace('preview-', '')) - 1;
-        await seedStarterCatalog();
-        const seededSku = products[editedIndex]?.sku ?? payload.sku;
-        const seededId = `starter_${seededSku.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-        await updateProduct(seededId, payload);
-        onDefaultsRestored();
-        showNotice('Default post saved to your live store with your changes.');
-      } else if (editingId) {
-        await updateProduct(editingId, payload);
+      if (editingId) {
+        await updateProduct(editingId, payload, {
+          updateImage: imageChanged,
+          updateBackImage: backImageChanged,
+        });
         showNotice('Product updated in database.');
       } else {
         await createProduct(payload);
-        onDefaultsRestored();
         showNotice('Product published to database.');
       }
-      const mediaKey = payload.sku
-        .trim()
-        .toUpperCase()
-        .replace(/[^A-Z0-9_-]/g, '-');
-      if (mediaKey) {
-        await clearLocalMediaSlot(mediaKey, 'front').catch(() => {});
-        await clearLocalMediaSlot(mediaKey, 'back').catch(() => {});
-        if (videoFile) await saveLocalMediaSlot(mediaKey, 'video', videoFile);
-      }
-      setVideoFile(null);
       setEditorOpen(false);
+      setImageChanged(false);
+      setBackImageChanged(false);
       await onRefreshCatalog();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save product.');
@@ -374,65 +357,13 @@ export function SellerHub({
     setDeletingId(productId);
     setError('');
     try {
-      if (productId.startsWith('preview-')) {
-        // Promote remaining starter defaults into real Firestore docs so the deleted post stays gone for everyone
-        const target = products.find((p) => p.id === productId);
-        await seedStarterCatalog();
-        if (target) {
-          const targetId = `starter_${target.sku.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-          await deleteProduct(targetId);
-        }
-        onDefaultsRestored();
-        await onRefreshCatalog();
-        showNotice('Default post removed.');
-      } else {
-        const remainingLive = products.filter(
-          (p) => !p.id.startsWith('preview-') && p.id !== productId,
-        );
-        await deleteProduct(productId);
-        if (remainingLive.length === 0) {
-          onDefaultsCleared();
-        }
-        await onRefreshCatalog();
-        showNotice('Product removed.');
-      }
+      await deleteProduct(productId);
+      await onRefreshCatalog();
+      showNotice('Product removed.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to remove product.');
     } finally {
       setDeletingId(null);
-    }
-  };
-
-  const handleSeedCatalog = async () => {
-    setSeeding(true);
-    setError('');
-    try {
-      const count = await seedStarterCatalog();
-      onDefaultsRestored();
-      await onRefreshCatalog();
-      showNotice(`Saved ${count} starter products to your live store — edit or delete any item.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load starter catalog.');
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const handleClearAllDefaults = async () => {
-    setSeeding(true);
-    setError('');
-    try {
-      const liveItems = products.filter((p) => !p.id.startsWith('preview-'));
-      for (const item of liveItems) {
-        await deleteProduct(item.id);
-      }
-      onDefaultsCleared();
-      await onRefreshCatalog();
-      showNotice('All starter posts cleared. You can now post your own products.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to clear defaults.');
-    } finally {
-      setSeeding(false);
     }
   };
 
@@ -535,8 +466,6 @@ export function SellerHub({
     );
   }
 
-  const liveProducts = products.filter((p) => !p.id.startsWith('preview-'));
-  const showingDefaults = products.length > 0 && liveProducts.length === 0;
   const pendingOrders = orders.filter((o) => o.status === 'pending').length;
   const newRequests = requests.filter((r) => r.status === 'new').length;
   const revenue = orders
@@ -598,7 +527,7 @@ export function SellerHub({
         <div className="bg-[#060607] border border-white/[0.08] rounded-xl p-5">
           <p className="text-xs text-neutral-400">Published items</p>
           <p className="mt-2 font-mono text-2xl font-semibold text-[#F5F3EE] tabular-nums">
-            {liveProducts.length}
+            {products.length}
           </p>
         </div>
         <div className="bg-[#060607] border border-white/[0.08] rounded-xl p-5">
@@ -792,39 +721,13 @@ export function SellerHub({
       {/* Products / Consoles Catalog Tab */}
       {tab === 'products' && (
         <div className="space-y-4">
-          {showingDefaults && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
-              <span>
-                Showing starter default posts. Click <strong>Edit</strong> or <strong>Delete</strong> on any item below to customize or remove it permanently.
-              </span>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  disabled={seeding}
-                  onClick={() => void handleSeedCatalog()}
-                  className="px-3 py-1.5 rounded-lg bg-[#F5F3EE] text-black font-semibold whitespace-nowrap disabled:opacity-50"
-                >
-                  {seeding ? 'Saving...' : 'Save all to edit'}
-                </button>
-                <button
-                  type="button"
-                  disabled={seeding}
-                  onClick={() => void handleClearAllDefaults()}
-                  className="px-3 py-1.5 rounded-lg border border-red-400/40 text-red-300 hover:bg-red-500/10 font-medium whitespace-nowrap disabled:opacity-50"
-                >
-                  Delete all defaults
-                </button>
-              </div>
-            </div>
-          )}
-
           {products.length === 0 ? (
             <div className="bg-[#060607] border border-white/10 rounded-xl p-10 text-center space-y-4">
               <PackagePlus className="w-10 h-10 text-neutral-500 mx-auto stroke-[1.5]" />
               <div>
                 <h2 className="text-lg font-semibold text-[#F5F3EE]">No products published yet</h2>
                 <p className="mt-1 text-sm text-neutral-400">
-                  Post your own fashion items or gaming consoles, or restore the starter catalog.
+                  Post your first fashion item or gaming console to show it in the store.
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
@@ -834,14 +737,6 @@ export function SellerHub({
                   className="px-5 py-2.5 text-sm font-semibold rounded-lg bg-[#F5F3EE] text-black"
                 >
                   Post item
-                </button>
-                <button
-                  type="button"
-                  disabled={seeding}
-                  onClick={() => void handleSeedCatalog()}
-                  className="px-5 py-2.5 text-sm font-medium rounded-lg border border-white/15 text-[#F5F3EE] hover:bg-white/5"
-                >
-                  {seeding ? 'Loading...' : 'Load starter catalog'}
                 </button>
               </div>
             </div>
@@ -864,10 +759,10 @@ export function SellerHub({
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-9 rounded overflow-hidden bg-black shrink-0 border border-white/[0.06]">
                             <SafeImage
-                              src={product.imageUrl}
+                              src={getProductCoverImage(product)}
                               alt={product.title}
                               category={product.category}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-contain"
                             />
                           </div>
                           <div className="min-w-0">
@@ -876,7 +771,6 @@ export function SellerHub({
                             </p>
                             <p className="text-xs font-mono text-neutral-500">
                               {product.sku}
-                              {product.id.startsWith('preview-') ? ' · Default' : ''}
                             </p>
                           </div>
                         </div>
@@ -1268,7 +1162,7 @@ export function SellerHub({
                   </label>
                 </div>
 
-                {form.imageUrl ? (
+                {form.imageUrl && !form.imageUrl.includes('image_31aa5883.png') ? (
                   <div className="flex items-center gap-3 p-2.5 rounded-lg bg-black border border-white/15">
                     <div className="w-16 h-16 rounded-md overflow-hidden bg-neutral-900 shrink-0 border border-white/10">
                       <SafeImage
@@ -1282,36 +1176,44 @@ export function SellerHub({
                       <p className="font-medium text-[#F5F3EE]">
                         {form.imageUrl.startsWith('data:image/')
                           ? 'Original cover photo ready to save'
-                          : form.imageUrl.includes('image_31aa5883.png')
-                          ? 'Default mannequin placeholder selected'
                           : 'Selected cover photo URL'}
                       </p>
                       <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
                         {form.imageUrl.startsWith('data:image/')
                           ? 'Will appear uncropped on every card and device'
-                          : form.imageUrl.includes('image_31aa5883.png')
-                          ? 'Tap Upload photo above to replace this with your real picture'
                           : form.imageUrl}
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setForm({ ...form, imageUrl: '' })}
+                      onClick={() => {
+                        setForm({ ...form, imageUrl: '' });
+                        setImageChanged(true);
+                      }}
                       className="px-2.5 py-1 text-[11px] text-neutral-400 hover:text-red-400"
                     >
                       Remove
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-amber-300/90">
-                    Tap <strong>Upload photo</strong> above to set your exact original picture as the product cover, or paste a public link below.
+                  <p className="text-[11px] text-neutral-400">
+                    {form.imageUrl.includes('image_31aa5883.png')
+                      ? 'This item has no valid cover photo yet. Upload your original photo above to show it on the card.'
+                      : 'Optional: upload your original photo above, or leave empty to show the neutral placeholder.'}
                   </p>
                 )}
 
                 <input
                   type="text"
-                  value={form.imageUrl.startsWith('data:') ? '' : form.imageUrl}
-                  onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                  value={
+                    form.imageUrl.startsWith('data:') || form.imageUrl.includes('image_31aa5883.png')
+                      ? ''
+                      : form.imageUrl
+                  }
+                  onChange={(e) => {
+                    setForm({ ...form, imageUrl: e.target.value });
+                    setImageChanged(true);
+                  }}
                   placeholder={
                     form.imageUrl.startsWith('data:')
                       ? 'Original cover photo attached (paste https:// URL here to replace)'
@@ -1350,7 +1252,7 @@ export function SellerHub({
                             src={form.backImageUrl}
                             alt="Selected back photo"
                             category={form.category}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-contain"
                           />
                         </div>
                         <span className="text-[11px] text-neutral-300 flex-1">
@@ -1360,7 +1262,10 @@ export function SellerHub({
                         </span>
                         <button
                           type="button"
-                          onClick={() => setForm({ ...form, backImageUrl: null })}
+                          onClick={() => {
+                            setForm({ ...form, backImageUrl: null });
+                            setBackImageChanged(true);
+                          }}
                           className="text-[11px] text-neutral-400 hover:text-red-400 px-2"
                         >
                           Remove
@@ -1374,9 +1279,10 @@ export function SellerHub({
                           ? form.backImageUrl
                           : ''
                       }
-                      onChange={(e) =>
-                        setForm({ ...form, backImageUrl: e.target.value.trim() || null })
-                      }
+                      onChange={(e) => {
+                        setForm({ ...form, backImageUrl: e.target.value.trim() || null });
+                        setBackImageChanged(true);
+                      }}
                       placeholder={
                         form.backImageUrl?.startsWith('data:')
                           ? 'Uploaded back photo attached (paste URL here to replace)'
@@ -1387,39 +1293,18 @@ export function SellerHub({
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs text-neutral-300">
-                        Video (.mp4/.webm — optional)
-                      </label>
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded border border-white/20 text-[#F5F3EE] hover:bg-white/10 cursor-pointer">
-                        <Upload className="w-3 h-3" />
-                        <span>{videoFile ? videoFile.name.slice(0, 18) : 'Upload video'}</span>
-                        <input
-                          type="file"
-                          accept="video/mp4,video/webm,video/quicktime"
-                          className="hidden"
-                          onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
-                        />
-                      </label>
-                    </div>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={form.videoUrl ?? ''}
-                        onChange={(e) =>
-                          setForm({ ...form, videoUrl: e.target.value.trim() || null })
-                        }
-                        placeholder="Paste video link or leave blank"
-                        className="flex-1 px-3.5 py-2 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setForm({ ...form, videoUrl: FASHION_TURNTABLE_VIDEO })}
-                        className="px-3 py-2 text-xs rounded-lg border border-white/15 text-neutral-300 hover:text-white whitespace-nowrap"
-                      >
-                        Sample video
-                      </button>
-                    </div>
+                    <label className="block text-xs text-neutral-300 mb-1.5">
+                      Video link (.mp4/.webm — optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.videoUrl ?? ''}
+                      onChange={(e) =>
+                        setForm({ ...form, videoUrl: e.target.value.trim() || null })
+                      }
+                      placeholder="Paste a public https:// video link or leave blank"
+                      className="w-full px-3.5 py-2 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] placeholder-neutral-500"
+                    />
                     <p className="mt-1.5 text-[10px] text-neutral-500">
                       Uploaded photos save directly to the database for all visitors. Videos require a public link to play across devices.
                     </p>

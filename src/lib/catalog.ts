@@ -3,7 +3,6 @@ import type {
   CurrencyCode,
   Order,
   Product,
-  ProductInput,
   ServiceRequest,
   StoreSettings,
 } from '../types/store';
@@ -19,17 +18,13 @@ export const GAMING_HERO_IMAGE = GAMING_PS4_IMAGE;
 export const WHATSAPP_LINE_PRIMARY = '254112018302'; // 0112018302
 export const WHATSAPP_LINE_SECONDARY = '254135064255'; // 0135064255
 
-export const STUDIO_IMAGE_PRESETS = [
-  { label: 'Chrome Mannequin Look', url: FASHION_MANNEQUIN_IMAGE },
-  { label: 'Sculptural Hoodie', url: '/src/assets/images/product_techwear_jacket_1797694088610.jpg' },
-  { label: 'Runner Sneakers', url: '/src/assets/images/product_cyber_sneakers_1797694089349.jpg' },
-  { label: 'PS4 Pro Console', url: GAMING_PS4_IMAGE },
-  { label: 'PS5 DualSense', url: GAMING_PS5_IMAGE },
-  { label: 'Xbox Controller', url: GAMING_XBOX_IMAGE },
-  { label: 'Gaming Headset', url: '/src/assets/images/product_gaming_headset_1797694089404.jpg' },
-  { label: 'Mechanical Keyboard', url: '/src/assets/images/product_mech_keyboard_1797694091629.jpg' },
-  { label: 'Pro Controller', url: '/src/assets/images/product_pro_controller_1797694091499.jpg' },
-];
+export function getProductCoverImage(product: Pick<Product, 'id' | 'imageUrl'>): string {
+  const url = (product.imageUrl ?? '').trim();
+  if (!url || url.includes('image_31aa5883.png')) {
+    return '';
+  }
+  return url;
+}
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: 'nero',
@@ -41,159 +36,6 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   shippingFee: 350,
   freeShippingThreshold: 15000,
 };
-
-export const STARTER_PRODUCTS: ProductInput[] = [
-  {
-    title: 'Nero Bone Sculptural Zip Hoodie',
-    category: 'fashion',
-    subcategory: 'Outerwear',
-    description:
-      'Heavyweight structured cotton-blend zip hoodie with ribbed chest relief panel, contrast stitched sleeves, and oversized sculptural drape.',
-    price: 6800,
-    compareAtPrice: 8500,
-    stock: 14,
-    condition: 'Limited Run',
-    variants: ['S', 'M', 'L', 'XL'],
-    imageUrl: '/src/assets/images/product_techwear_jacket_1797694088610.jpg',
-    backImageUrl: null,
-    videoUrl: FASHION_TURNTABLE_VIDEO,
-    sku: 'NR-FSH-001',
-    featured: true,
-    active: true,
-  },
-  {
-    title: 'Graphite Knit & Wide Pleat Set',
-    category: 'fashion',
-    subcategory: 'Editorial Sets',
-    description:
-      'Sculptural charcoal graphic knit layered over crisp poplin shirt with fluid wide-leg pleated trousers and tailored drape.',
-    price: 11500,
-    compareAtPrice: 13800,
-    stock: 8,
-    condition: 'Limited Run',
-    variants: ['M', 'L', 'XL'],
-    imageUrl: FASHION_MANNEQUIN_IMAGE,
-    backImageUrl: null,
-    videoUrl: null,
-    sku: 'NR-FSH-002',
-    featured: true,
-    active: true,
-  },
-  {
-    title: 'Obsidian Techwear Shell Jacket',
-    category: 'fashion',
-    subcategory: 'Outerwear',
-    description:
-      'Matte water-repellent three-layer shell jacket with articulated sleeves, concealed storm zippers, and structured collar.',
-    price: 9200,
-    compareAtPrice: 11500,
-    stock: 12,
-    condition: 'New',
-    variants: ['S', 'M', 'L', 'XL'],
-    imageUrl: '/src/assets/images/product_techwear_jacket_1797694088610.jpg',
-    backImageUrl: null,
-    videoUrl: null,
-    sku: 'NR-FSH-003',
-    featured: true,
-    active: true,
-  },
-  {
-    title: 'Aether Knit Carbon Runners',
-    category: 'fashion',
-    subcategory: 'Footwear',
-    description:
-      'Sculptural low-top sneakers with breathable chalk-white knit panels, matte graphite overlays, and high-rebound geometric sole.',
-    price: 7500,
-    compareAtPrice: 9500,
-    stock: 20,
-    condition: 'Limited Run',
-    variants: ['40', '41', '42', '43', '44'],
-    imageUrl: '/src/assets/images/product_cyber_sneakers_1797694089349.jpg',
-    backImageUrl: null,
-    videoUrl: null,
-    sku: 'NR-FSH-004',
-    featured: true,
-    active: true,
-  },
-  {
-    title: 'PS4 Pro 1TB (Jailbreak Ready)',
-    category: 'gaming',
-    subcategory: 'Consoles',
-    description:
-      'Clean tested PlayStation 4 Pro 1TB with fresh thermal paste, DualShock 4 controller, and optional jailbreak plus pre-loaded popular game titles.',
-    price: 34000,
-    compareAtPrice: 39000,
-    stock: 8,
-    condition: 'Limited Run',
-    variants: ['Standard', 'Jailbreak + 10 Games'],
-    imageUrl: GAMING_PS4_IMAGE,
-    backImageUrl: null,
-    videoUrl: null,
-    sku: 'NR-CON-001',
-    featured: true,
-    active: true,
-  },
-  {
-    title: 'PS5 DualSense Wireless Controller',
-    category: 'gaming',
-    subcategory: 'Games & Gear',
-    description:
-      'Original Sony DualSense wireless controller with adaptive triggers, haptic feedback, and illuminated touchpad accents. Tested and warranty-backed.',
-    price: 8900,
-    compareAtPrice: 10500,
-    stock: 14,
-    condition: 'New',
-    variants: ['Midnight / Ice', 'Standard White'],
-    imageUrl: GAMING_PS5_IMAGE,
-    backImageUrl: null,
-    videoUrl: null,
-    sku: 'NR-GAM-001',
-    featured: true,
-    active: true,
-  },
-  {
-    title: 'Xbox Series Wireless Controller (Carbon)',
-    category: 'gaming',
-    subcategory: 'Games & Gear',
-    description:
-      'Matte black Xbox wireless controller with textured grips, hybrid D-pad, and crisp luminous Xbox guide button. Works on Xbox & PC.',
-    price: 7800,
-    compareAtPrice: 9200,
-    stock: 12,
-    condition: 'New',
-    variants: ['Carbon Black', 'With Play & Charge'],
-    imageUrl: GAMING_XBOX_IMAGE,
-    backImageUrl: null,
-    videoUrl: null,
-    sku: 'NR-GAM-002',
-    featured: true,
-    active: true,
-  },
-  {
-    title: 'Titanium Wireless Gaming Headset',
-    category: 'gaming',
-    subcategory: 'Gear',
-    description:
-      'Low-latency 2.4GHz and Bluetooth wireless gaming headset with brushed titanium frame, memory foam ear cushions, and 50-hour battery.',
-    price: 11500,
-    compareAtPrice: 14000,
-    stock: 15,
-    condition: 'New',
-    variants: ['Obsidian', 'Gunmetal'],
-    imageUrl: '/src/assets/images/product_gaming_headset_1797694089404.jpg',
-    backImageUrl: null,
-    videoUrl: null,
-    sku: 'NR-GAM-003',
-    featured: false,
-    active: true,
-  },
-];
-
-export const DEMO_PREVIEW_PRODUCTS: Product[] = STARTER_PRODUCTS.map((item, idx) => ({
-  ...item,
-  id: `preview-${idx + 1}`,
-  ownerUid: 'preview',
-}));
 
 export const CONSOLE_HIRE_PACKAGES = [
   {

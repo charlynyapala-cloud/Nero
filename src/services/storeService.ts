@@ -11,7 +11,6 @@ import {
   setDoc,
   updateDoc,
   where,
-  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
@@ -33,7 +32,7 @@ import {
   type ServiceRequestStatus,
   type StoreSettings,
 } from '../types/store';
-import { cleanWhatsappNumber, DEFAULT_STORE_SETTINGS, STARTER_PRODUCTS } from '../lib/catalog';
+import { cleanWhatsappNumber, DEFAULT_STORE_SETTINGS } from '../lib/catalog';
 import { isValidImageDataUrl } from '../lib/imageCompressor';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 
@@ -168,7 +167,18 @@ export async function fetchProducts(includeInactive = false): Promise<Product[]>
 export async function createProduct(input: ProductInput): Promise<string> {
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error('Sign in as an authorized Nero admin first.');
+  const rawImage = input.imageUrl.trim();
+  const rawBack = (input.backImageUrl ?? '').trim();
+  if (rawImage.includes('image_31aa5883.png')) {
+    throw new Error('Please upload your original product photo instead of the chrome mannequin placeholder.');
+  }
   const data = sanitizeProductInput(input);
+  if (rawImage && !data.imageUrl) {
+    throw new Error('Cover photo upload is invalid or too large. Please choose a JPG, PNG, or WebP photo.');
+  }
+  if (rawBack && !data.backImageUrl) {
+    throw new Error('Back photo upload is invalid or too large. Please choose a JPG, PNG, or WebP photo.');
+  }
   if (data.title.length < FIELD_LIMITS.titleMin) {
     throw new Error('Product title must be at least 2 characters.');
   }
@@ -191,28 +201,51 @@ export async function createProduct(input: ProductInput): Promise<string> {
   }
 }
 
-export async function updateProduct(productId: string, input: ProductInput): Promise<void> {
+export async function updateProduct(
+  productId: string,
+  input: ProductInput,
+  options?: { updateImage?: boolean; updateBackImage?: boolean },
+): Promise<void> {
   const data = sanitizeProductInput(input);
+  const updatePayload: Record<string, unknown> = {
+    title: data.title,
+    category: data.category,
+    subcategory: data.subcategory,
+    description: data.description,
+    price: data.price,
+    compareAtPrice: data.compareAtPrice ?? null,
+    stock: data.stock,
+    condition: data.condition,
+    variants: data.variants,
+    videoUrl: data.videoUrl ?? null,
+    sku: data.sku,
+    featured: data.featured,
+    active: data.active,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (options?.updateImage) {
+    const rawImage = input.imageUrl.trim();
+    if (rawImage.includes('image_31aa5883.png')) {
+      throw new Error('Please upload your original product photo instead of the chrome mannequin placeholder.');
+    }
+    if (rawImage && !data.imageUrl) {
+      throw new Error('Cover photo upload is invalid or too large. Please choose a JPG, PNG, or WebP photo.');
+    }
+    updatePayload.imageUrl = data.imageUrl;
+  }
+
+  if (options?.updateBackImage) {
+    const rawBack = (input.backImageUrl ?? '').trim();
+    if (rawBack && !data.backImageUrl) {
+      throw new Error('Back photo upload is invalid or too large. Please choose a JPG, PNG, or WebP photo.');
+    }
+    updatePayload.backImageUrl = data.backImageUrl ?? null;
+  }
+
   const path = `products/${productId}`;
   try {
-    await updateDoc(doc(db, 'products', productId), {
-      title: data.title,
-      category: data.category,
-      subcategory: data.subcategory,
-      description: data.description,
-      price: data.price,
-      compareAtPrice: data.compareAtPrice ?? null,
-      stock: data.stock,
-      condition: data.condition,
-      variants: data.variants,
-      imageUrl: data.imageUrl,
-      backImageUrl: data.backImageUrl ?? null,
-      videoUrl: data.videoUrl ?? null,
-      sku: data.sku,
-      featured: data.featured,
-      active: data.active,
-      updatedAt: serverTimestamp(),
-    });
+    await updateDoc(doc(db, 'products', productId), updatePayload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -224,29 +257,6 @@ export async function deleteProduct(productId: string): Promise<void> {
     await deleteDoc(doc(db, 'products', productId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
-  }
-}
-
-export async function seedStarterCatalog(): Promise<number> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Sign in as an authorized Nero admin first.');
-  const path = 'products';
-  try {
-    const batch = writeBatch(db);
-    for (const raw of STARTER_PRODUCTS) {
-      const data = sanitizeProductInput(raw);
-      const id = `starter_${data.sku.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-      batch.set(doc(db, 'products', id), {
-        ...data,
-        ownerUid: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    await batch.commit();
-    return STARTER_PRODUCTS.length;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 

@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import type { CurrencyCode, Product } from '../types/store';
-import { formatPrice } from '../lib/catalog';
+import { formatPrice, getProductCoverImage } from '../lib/catalog';
 import { SafeImage } from './SafeImage';
 import { Product360Viewer } from './Product360Viewer';
 
@@ -22,6 +22,7 @@ export function ProductCard({
   const outOfStock = product.stock <= 0;
   const isLight = surface === 'light';
   const isFashion = product.category === 'fashion';
+  const coverImageUrl = getProductCoverImage(product);
 
   return (
     <article
@@ -35,7 +36,7 @@ export function ProductCard({
         <div onClick={() => onSelect(product)} className="w-full cursor-pointer">
           <Product360Viewer
             title={product.title}
-            imageUrl={product.imageUrl}
+            imageUrl={coverImageUrl}
             backImageUrl={product.backImageUrl}
             videoUrl={product.videoUrl}
             category={product.category}
@@ -52,7 +53,7 @@ export function ProductCard({
           aria-label={`View details for ${product.title}`}
         >
           <SafeImage
-            src={product.imageUrl}
+            src={coverImageUrl}
             alt={product.title}
             category={product.category}
             className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"

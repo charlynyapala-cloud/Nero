@@ -12,11 +12,10 @@ import {
 import {
   buildWhatsAppUrl,
   DEFAULT_STORE_SETTINGS,
-  DEMO_PREVIEW_PRODUCTS,
+  getProductCoverImage,
   loadStoredCart,
   saveStoredCart,
 } from './lib/catalog';
-import { loadAllLocalMedia } from './lib/localMedia';
 import { auth, signInWithGoogle, signOutUser } from './lib/firebase';
 import { checkIsAdminRecord, fetchProducts, fetchStoreSettings } from './services/storeService';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -48,8 +47,9 @@ function NeroStoreApp() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
-  const [products, setProducts] = useState<Product[]>(DEMO_PREVIEW_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [gamingFilter, setGamingFilter] = useState<GamingSubFilter>('all');
@@ -97,27 +97,15 @@ function NeroStoreApp() {
 
   const refreshCatalog = useCallback(async (includeInactive = false) => {
     setLoadingCatalog(true);
+    setCatalogError('');
     try {
-      const [live, localMedia] = await Promise.all([
-        fetchProducts(includeInactive),
-        loadAllLocalMedia(),
-      ]);
-      const defaultsCleared =
-        typeof window !== 'undefined' &&
-        window.localStorage.getItem('nero_catalog_emptied_v1') === 'true';
-      const base = live.length > 0 ? live : defaultsCleared ? [] : DEMO_PREVIEW_PRODUCTS;
-      const merged = base.map((item) => {
-        const key = item.sku.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
-        const override = localMedia[key];
-        if (!override) return item;
-        return {
-          ...item,
-          videoUrl: override.videoUrl || item.videoUrl,
-        };
-      });
-      setProducts(merged);
-    } catch {
-      setProducts(DEMO_PREVIEW_PRODUCTS);
+      const live = await fetchProducts(includeInactive);
+      setProducts(live);
+    } catch (err) {
+      setProducts([]);
+      setCatalogError(
+        err instanceof Error ? err.message : 'Unable to load products from the database.',
+      );
     } finally {
       setLoadingCatalog(false);
     }
@@ -169,7 +157,7 @@ function NeroStoreApp() {
           price: product.price,
           quantity,
           variant: chosenVariant,
-          imageUrl: product.imageUrl,
+          imageUrl: getProductCoverImage(product),
         },
       ];
     });
@@ -318,20 +306,6 @@ function NeroStoreApp() {
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onRefreshCatalog={() => refreshCatalog(true)}
-            onDefaultsCleared={() => {
-              try {
-                window.localStorage.setItem('nero_catalog_emptied_v1', 'true');
-              } catch {
-                // Ignore storage errors
-              }
-            }}
-            onDefaultsRestored={() => {
-              try {
-                window.localStorage.removeItem('nero_catalog_emptied_v1');
-              } catch {
-                // Ignore storage errors
-              }
-            }}
             onSettingsUpdated={setSettings}
           />
         ) : view === 'orders' ? (
@@ -385,11 +359,19 @@ function NeroStoreApp() {
                 </span>
               </div>
 
-              {loadingCatalog ? (
+              {catalogError ? (
+                <div className="p-6 rounded-xl bg-red-500/10 border border-red-500/30 text-sm text-red-700">
+                  {catalogError}
+                </div>
+              ) : loadingCatalog ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {[1, 2, 3].map((i) => (
                     <div key={i} className="aspect-[4/5] rounded-xl bg-black/5 animate-pulse" />
                   ))}
+                </div>
+              ) : fashionProducts.length === 0 ? (
+                <div className="p-12 rounded-xl border border-black/10 bg-white text-center text-sm text-neutral-600">
+                  No fashion pieces listed yet.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -470,11 +452,19 @@ function NeroStoreApp() {
                 </button>
               </div>
 
-              {loadingCatalog ? (
+              {catalogError ? (
+                <div className="mt-8 p-6 rounded-xl bg-red-500/10 border border-red-500/30 text-sm text-red-300">
+                  {catalogError}
+                </div>
+              ) : loadingCatalog ? (
                 <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {[1, 2, 3].map((i) => (
                     <div key={i} className="aspect-[4/5] rounded-xl bg-[#060607] animate-pulse" />
                   ))}
+                </div>
+              ) : gamingProducts.length === 0 ? (
+                <div className="mt-8 p-12 rounded-xl border border-white/10 bg-[#060607] text-center text-sm text-neutral-400">
+                  No gaming items listed yet.
                 </div>
               ) : (
                 <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

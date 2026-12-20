@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import type { CartItem, Order, PaymentMethod, Product, StoreSettings } from '../types/store';
-import { buildCartOrderMessage, buildWhatsAppUrl, formatPrice } from '../lib/catalog';
+import { buildCartOrderMessage, buildWhatsAppUrl, formatPrice, getProductCoverImage } from '../lib/catalog';
 import { placeOrder } from '../services/storeService';
 import { SafeImage } from './SafeImage';
 
@@ -402,7 +402,11 @@ export function CartDrawer({
 
               {items.map((item) => {
                 const liveProduct = products.find((p) => p.id === item.productId);
-                const thumbUrl = liveProduct?.imageUrl || item.imageUrl;
+                const thumbUrl = liveProduct
+                  ? getProductCoverImage(liveProduct)
+                  : item.imageUrl.includes('image_31aa5883.png')
+                  ? ''
+                  : item.imageUrl;
                 return (
                 <div
                   key={`${item.productId}-${item.variant}`}

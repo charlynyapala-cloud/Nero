@@ -39,8 +39,12 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
+const IMAGE_EXT_PATTERN = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
+
 export async function compressImageToDataUrl(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) {
+  const looksLikeImage =
+    file.type.startsWith('image/') || (!file.type && IMAGE_EXT_PATTERN.test(file.name));
+  if (!looksLikeImage) {
     throw new Error('Please choose a valid image file (JPG, PNG, or WebP).');
   }
 
