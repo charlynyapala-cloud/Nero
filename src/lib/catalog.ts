@@ -10,6 +10,8 @@ import type {
 
 export const FASHION_TURNTABLE_VIDEO =
   '/assets/aistudio/WhatsApp_Video_2026-12-19_at_6.44.16_PM_2df391cb.mp4';
+export const BONE_HOODIE_FRONT_IMAGE = '/assets/aistudio/bone_hoodie_front.jpg';
+export const BONE_HOODIE_BACK_IMAGE = '/assets/aistudio/bone_hoodie_back.jpg';
 export const FASHION_MANNEQUIN_IMAGE = '/assets/aistudio/image_31aa5883.png';
 export const GAMING_XBOX_IMAGE = '/assets/aistudio/image_f7be836e.png';
 export const GAMING_PS5_IMAGE = '/assets/aistudio/image_5f0cfb1f.png';
@@ -20,8 +22,10 @@ export const WHATSAPP_LINE_PRIMARY = '254112018302'; // 0112018302
 export const WHATSAPP_LINE_SECONDARY = '254135064255'; // 0135064255
 
 export const STUDIO_IMAGE_PRESETS = [
+  { label: 'Bone Hoodie Front', url: BONE_HOODIE_FRONT_IMAGE },
+  { label: 'Bone Hoodie Back', url: BONE_HOODIE_BACK_IMAGE },
   { label: 'Chrome Mannequin Look', url: FASHION_MANNEQUIN_IMAGE },
-  { label: 'Sculptural Hoodie', url: '/src/assets/images/product_techwear_jacket_1797694088610.jpg' },
+  { label: 'Obsidian Shell Jacket', url: '/src/assets/images/product_techwear_jacket_1797694088610.jpg' },
   { label: 'Runner Sneakers', url: '/src/assets/images/product_cyber_sneakers_1797694089349.jpg' },
   { label: 'PS4 Pro Console', url: GAMING_PS4_IMAGE },
   { label: 'PS5 DualSense', url: GAMING_PS5_IMAGE },
@@ -54,8 +58,8 @@ export const STARTER_PRODUCTS: ProductInput[] = [
     stock: 14,
     condition: 'Limited Run',
     variants: ['S', 'M', 'L', 'XL'],
-    imageUrl: '/src/assets/images/product_techwear_jacket_1797694088610.jpg',
-    backImageUrl: null,
+    imageUrl: BONE_HOODIE_FRONT_IMAGE,
+    backImageUrl: BONE_HOODIE_BACK_IMAGE,
     videoUrl: FASHION_TURNTABLE_VIDEO,
     sku: 'NR-FSH-001',
     featured: true,
@@ -184,6 +188,42 @@ export const STARTER_PRODUCTS: ProductInput[] = [
     backImageUrl: null,
     videoUrl: null,
     sku: 'NR-GAM-003',
+    featured: false,
+    active: true,
+  },
+  {
+    title: 'Carbon 65% Mechanical Keyboard',
+    category: 'gaming',
+    subcategory: 'Gear',
+    description:
+      'Compact aluminum-frame 65% mechanical keyboard with matte charcoal keycaps, coiled aviator cable, and responsive tactile switches.',
+    price: 9500,
+    compareAtPrice: 11800,
+    stock: 9,
+    condition: 'New',
+    variants: ['Tactile', 'Linear'],
+    imageUrl: '/src/assets/images/product_mech_keyboard_1797694091629.jpg',
+    backImageUrl: null,
+    videoUrl: null,
+    sku: 'NR-GAM-004',
+    featured: false,
+    active: true,
+  },
+  {
+    title: 'Pro Paddle Wireless Controller',
+    category: 'gaming',
+    subcategory: 'Gear',
+    description:
+      'Performance wireless controller with textured grips, blue thumbstick accent rings, and remappable brushed metal rear paddles.',
+    price: 13500,
+    compareAtPrice: 16000,
+    stock: 7,
+    condition: 'Limited Run',
+    variants: ['Stealth Black'],
+    imageUrl: '/src/assets/images/product_pro_controller_1797694091499.jpg',
+    backImageUrl: null,
+    videoUrl: null,
+    sku: 'NR-GAM-005',
     featured: false,
     active: true,
   },

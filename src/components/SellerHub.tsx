@@ -762,7 +762,7 @@ export function SellerHub({
       {/* Products / Consoles Catalog Tab */}
       {tab === 'products' && (
         <div className="space-y-4">
-          {showingDefaults && (
+          {showingDefaults ? (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
               <span>
                 Showing starter default posts. Click <strong>Edit</strong> or <strong>Delete</strong> on any item below to customize or remove it permanently.
@@ -774,7 +774,7 @@ export function SellerHub({
                   onClick={() => void handleSeedCatalog()}
                   className="px-3 py-1.5 rounded-lg bg-[#F5F3EE] text-black font-semibold whitespace-nowrap disabled:opacity-50"
                 >
-                  {seeding ? 'Saving...' : 'Save all to edit'}
+                  {seeding ? 'Uploading...' : 'Save all samples'}
                 </button>
                 <button
                   type="button"
@@ -786,7 +786,21 @@ export function SellerHub({
                 </button>
               </div>
             </div>
-          )}
+          ) : products.length > 0 ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#060607] border border-white/10 text-xs text-neutral-300">
+              <span>
+                Need the latest Nero sample photos &amp; hoodie video in your live catalog?
+              </span>
+              <button
+                type="button"
+                disabled={seeding}
+                onClick={() => void handleSeedCatalog()}
+                className="px-3.5 py-1.5 rounded-lg border border-white/20 text-[#F5F3EE] hover:bg-white/10 font-medium whitespace-nowrap disabled:opacity-50 shrink-0"
+              >
+                {seeding ? 'Uploading...' : 'Upload sample items'}
+              </button>
+            </div>
+          ) : null}
 
           {products.length === 0 ? (
             <div className="bg-[#060607] border border-white/10 rounded-xl p-10 text-center space-y-4">
