@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ArrowLeft, Lock, Search, ShoppingBag } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Lock,
+  MessageCircle,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react';
 import {
   ADMIN_EMAIL,
   type AppView,
@@ -29,7 +38,6 @@ import { CartDrawer } from './components/CartDrawer';
 import { TrackOrderView } from './components/TrackOrderView';
 import { SellerHub } from './components/SellerHub';
 import { WhatsAppButton } from './components/WhatsAppButton';
-import { FashionShowcase } from './components/FashionShowcase';
 
 type GamingSubFilter = 'all' | 'Consoles' | 'Gear' | 'Games & Gear';
 
@@ -53,6 +61,7 @@ function NeroStoreApp() {
   const [catalogError, setCatalogError] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [fashionSubFilter, setFashionSubFilter] = useState<string>('all');
   const [gamingFilter, setGamingFilter] = useState<GamingSubFilter>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cart, setCart] = useState<CartItem[]>(() => loadStoredCart());
@@ -183,16 +192,35 @@ function NeroStoreApp() {
     );
   };
 
+  const fashionAllProducts = useMemo(() => {
+    return products.filter(
+      (p) => p.active && (p.category === 'fashion' || p.category === 'accessories'),
+    );
+  }, [products]);
+
+  const fashionSubcategories = useMemo(() => {
+    const seen = new Set<string>();
+    for (const item of fashionAllProducts) {
+      const sub = item.subcategory.trim();
+      if (sub) seen.add(sub);
+    }
+    return Array.from(seen).slice(0, 3);
+  }, [fashionAllProducts]);
+
   const fashionProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return products
-      .filter((p) => p.active && (p.category === 'fashion' || p.category === 'accessories'))
+    return fashionAllProducts
+      .filter((p) =>
+        fashionSubFilter === 'all'
+          ? true
+          : p.subcategory.toLowerCase() === fashionSubFilter.toLowerCase(),
+      )
       .filter((p) =>
         !q
           ? true
           : p.title.toLowerCase().includes(q) || p.subcategory.toLowerCase().includes(q),
       );
-  }, [products, searchQuery]);
+  }, [fashionAllProducts, fashionSubFilter, searchQuery]);
 
   const gamingProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -216,13 +244,14 @@ function NeroStoreApp() {
   const navigate = (next: AppView) => {
     setView(next);
     setSearchQuery('');
+    setFashionSubFilter('all');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <div
       className={`min-h-screen flex flex-col transition-colors duration-300 ${
-        isFashionView ? 'bg-[#F3F3F1] text-[#111111]' : 'bg-black text-[#F5F3EE]'
+        isFashionView ? 'bg-[#EAE9E4] text-[#0D0D0E]' : 'bg-black text-[#F5F3EE]'
       }`}
     >
       {/* Space Warp Arrival Intro */}
@@ -232,12 +261,12 @@ function NeroStoreApp() {
       <header
         className={`sticky top-0 z-30 backdrop-blur-md border-b transition-colors duration-300 ${
           isFashionView
-            ? 'bg-[#F3F3F1]/90 border-black/[0.07]'
+            ? 'bg-[#EAE9E4]/95 border-black/10'
             : 'bg-black/90 border-white/[0.08]'
         }`}
       >
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Custom Nero Bird + Astro-style wordmark */}
+          {/* Zone 1: Custom Nero Bird + wordmark */}
           <button
             type="button"
             onClick={() => navigate('home')}
@@ -247,53 +276,50 @@ function NeroStoreApp() {
             <NeroBrand tone={isFashionView ? 'dark' : 'light'} size="sm" />
           </button>
 
-          {/* Zone 2: Clean single-line public nav (or centered BACK in editorial Fashion view matching reference) */}
-          {isFashionView ? (
-            <button
-              type="button"
-              onClick={() => navigate('home')}
-              className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-600 hover:text-black transition-colors whitespace-nowrap"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back
-            </button>
-          ) : (
-            <nav
-              aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-400"
-            >
-              {(
-                [
-                  { id: 'home', label: 'Home' },
-                  { id: 'fashion', label: 'Fashion' },
-                  { id: 'gaming', label: 'Gaming' },
-                  { id: 'orders', label: 'Orders' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => navigate(item.id)}
-                  className={`transition-colors whitespace-nowrap shrink-0 ${
-                    view === item.id
-                      ? 'text-[#F5F3EE] font-semibold'
-                      : 'hover:text-[#F5F3EE]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-          )}
+          {/* Zone 2: Clean single-line public nav */}
+          <nav
+            aria-label="Primary navigation"
+            className={`hidden md:flex items-center gap-7 text-sm font-medium ${
+              isFashionView
+                ? 'font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-600'
+                : 'text-neutral-400'
+            }`}
+          >
+            {(
+              [
+                { id: 'home', label: 'Home' },
+                { id: 'fashion', label: 'Fashion' },
+                { id: 'gaming', label: 'Gaming' },
+                { id: 'orders', label: 'Orders' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(item.id)}
+                className={`transition-colors whitespace-nowrap shrink-0 ${
+                  view === item.id
+                    ? isFashionView
+                      ? 'text-[#0D0D0E] font-semibold'
+                      : 'text-[#F5F3EE] font-semibold'
+                    : isFashionView
+                    ? 'hover:text-[#0D0D0E]'
+                    : 'hover:text-[#F5F3EE]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
 
           {/* Zone 3: Single primary action */}
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               isFashionView
-                ? 'bg-transparent hover:bg-black/5 text-[#111111] border border-black/15'
-                : 'bg-[#F5F3EE] hover:bg-[#E6E2D8] text-black'
+                ? 'bg-[#0D0D0E] hover:bg-neutral-800 text-white rounded-none'
+                : 'bg-[#F5F3EE] hover:bg-[#E6E2D8] text-black rounded-lg'
             }`}
           >
             <ShoppingBag className="w-4 h-4" />
@@ -323,17 +349,264 @@ function NeroStoreApp() {
             onBrowseCatalog={() => navigate('home')}
           />
         ) : view === 'fashion' ? (
-          <FashionShowcase
-            products={fashionProducts}
-            loading={loadingCatalog}
-            error={catalogError}
-            currency={settings.currency}
-            settings={settings}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onAddToCart={addToCart}
-            onBackHome={() => navigate('home')}
-          />
+          /* FASHION — Warm stone & obsidian editorial lookbook theme matching reference */
+          <div className="bg-[#EAE9E4] text-[#0D0D0E]">
+            {/* Top Editorial Hero Banner */}
+            <section className="border-b border-black/10">
+              <div className="max-w-7xl mx-auto px-6 pt-8 pb-12 sm:py-14 flex flex-col gap-10">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => navigate('home')}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-600 hover:text-black"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      Back to home
+                    </button>
+                    <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-700 leading-relaxed pt-2">
+                      Fashion
+                      <br />
+                      that moves
+                      <br />
+                      with you.
+                    </p>
+                    <div className="w-8 h-[1.5px] bg-[#0D0D0E]" />
+                  </div>
+
+                  <div className="text-right hidden sm:block pt-8">
+                    <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-700 leading-relaxed">
+                      Nero
+                      <br />
+                      Collection
+                      <br />
+                      {new Date().getFullYear()}
+                    </p>
+                    <div className="w-8 h-[1.5px] bg-[#0D0D0E] ml-auto mt-3" />
+                  </div>
+                </div>
+
+                {/* Oversized Bold Backdrop Wordmark */}
+                <div className="py-2 sm:py-6 text-center overflow-hidden">
+                  <h1 className="font-display font-bold uppercase tracking-[-0.045em] text-[#0D0D0E] leading-[0.84] text-[22vw] sm:text-[18vw] lg:text-[13.5rem] select-none">
+                    NERO
+                  </h1>
+                </div>
+
+                {/* Bottom Action Row */}
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                  <div className="flex flex-wrap items-center gap-5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        document
+                          .getElementById('fashion-collection')
+                          ?.scrollIntoView({ behavior: 'smooth' })
+                      }
+                      className="px-7 py-3.5 bg-[#0D0D0E] hover:bg-neutral-800 text-white text-[11px] font-mono uppercase tracking-[0.18em] transition-colors"
+                    >
+                      Shop now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFashionSubFilter('all');
+                        setSearchQuery('');
+                        document
+                          .getElementById('fashion-collection')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#0D0D0E] border-b border-[#0D0D0E] pb-1 hover:opacity-70 transition-opacity"
+                    >
+                      Explore collection
+                    </button>
+                  </div>
+
+                  <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-600 tabular-nums">
+                    {fashionAllProducts.length} pieces available
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* High-Contrast Black Category Strip */}
+            <section className="bg-[#0B0B0C] text-[#F5F3EE] border-b border-black/15">
+              <div className="max-w-7xl mx-auto px-6 py-8 sm:py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFashionSubFilter('all');
+                    document
+                      .getElementById('fashion-collection')
+                      ?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className={`text-left p-5 border transition-colors flex flex-col justify-between gap-4 ${
+                    fashionSubFilter === 'all'
+                      ? 'border-[#F5F3EE] bg-white/[0.06]'
+                      : 'border-white/10 hover:border-white/35'
+                  }`}
+                >
+                  <div>
+                    <h2 className="font-display text-lg font-semibold uppercase tracking-wide">
+                      All Pieces
+                    </h2>
+                    <p className="mt-1.5 text-xs text-neutral-400 leading-relaxed">
+                      Every published item across the live Nero wardrobe.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[#F5F3EE]">
+                    View all <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+
+                {fashionSubcategories.map((sub) => {
+                  const active = fashionSubFilter.toLowerCase() === sub.toLowerCase();
+                  return (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => {
+                        setFashionSubFilter(sub);
+                        document
+                          .getElementById('fashion-collection')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className={`text-left p-5 border transition-colors flex flex-col justify-between gap-4 ${
+                        active
+                          ? 'border-[#F5F3EE] bg-white/[0.06]'
+                          : 'border-white/10 hover:border-white/35'
+                      }`}
+                    >
+                      <div>
+                        <h2 className="font-display text-lg font-semibold uppercase tracking-wide">
+                          {sub}
+                        </h2>
+                        <p className="mt-1.5 text-xs text-neutral-400 leading-relaxed">
+                          Curated {sub.toLowerCase()} pieces ready for delivery.
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[#F5F3EE]">
+                        Shop {sub} <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Live Fashion Collection Section */}
+            <section id="fashion-collection" className="max-w-7xl mx-auto px-6 py-14 sm:py-16">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 mb-8 border-b border-black/10">
+                <div>
+                  <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-600">
+                    New Season
+                  </p>
+                  <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight uppercase text-[#0D0D0E]">
+                    {fashionSubFilter === 'all' ? 'New Vibes' : fashionSubFilter}
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="relative w-full sm:w-72">
+                    <Search className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search hoodies, shoes, jackets..."
+                      className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-black/20 text-[#0D0D0E] placeholder-neutral-400 focus:outline-none focus:border-black"
+                    />
+                  </div>
+                  <span className="text-xs font-mono uppercase tracking-wider text-neutral-600 tabular-nums">
+                    {fashionProducts.length} pieces
+                  </span>
+                </div>
+              </div>
+
+              {catalogError ? (
+                <div className="p-6 bg-red-500/10 border border-red-500/30 text-sm text-red-800">
+                  {catalogError}
+                </div>
+              ) : loadingCatalog ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="aspect-[4/5] bg-black/5 animate-pulse" />
+                  ))}
+                </div>
+              ) : fashionProducts.length === 0 ? (
+                <div className="p-12 border border-black/15 bg-white text-center text-sm text-neutral-600 space-y-3">
+                  <p>No fashion pieces listed yet.</p>
+                  {(fashionSubFilter !== 'all' || searchQuery) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFashionSubFilter('all');
+                        setSearchQuery('');
+                      }}
+                      className="px-5 py-2.5 bg-[#0D0D0E] text-white text-[11px] font-mono uppercase tracking-wider"
+                    >
+                      Show all items
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {fashionProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      currency={settings.currency}
+                      surface="light"
+                      onSelect={setSelectedProduct}
+                      onQuickAdd={(p) => addToCart(p)}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Bottom 4-Column Service & Trust Strip matching reference */}
+            <section className="border-t border-black/10 bg-[#EAE9E4]">
+              <div className="max-w-7xl mx-auto px-6 py-10 grid grid-cols-2 lg:grid-cols-4 gap-8">
+                <div className="flex items-start gap-3">
+                  <Truck className="w-5 h-5 text-[#0D0D0E] shrink-0 mt-0.5 stroke-[1.5]" />
+                  <div>
+                    <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#0D0D0E]">
+                      Fast Delivery
+                    </p>
+                    <p className="mt-1 text-xs text-neutral-600">Quick &amp; safe dispatch</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <MessageCircle className="w-5 h-5 text-[#0D0D0E] shrink-0 mt-0.5 stroke-[1.5]" />
+                  <div>
+                    <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#0D0D0E]">
+                      Direct Support
+                    </p>
+                    <p className="mt-1 text-xs text-neutral-600">Instant WhatsApp assistance</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <ShieldCheck className="w-5 h-5 text-[#0D0D0E] shrink-0 mt-0.5 stroke-[1.5]" />
+                  <div>
+                    <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#0D0D0E]">
+                      Quality Assured
+                    </p>
+                    <p className="mt-1 text-xs text-neutral-600">Value in every detail</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Lock className="w-5 h-5 text-[#0D0D0E] shrink-0 mt-0.5 stroke-[1.5]" />
+                  <div>
+                    <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#0D0D0E]">
+                      Secure Checkout
+                    </p>
+                    <p className="mt-1 text-xs text-neutral-600">Saved to your Nero account</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
         ) : view === 'gaming' ? (
           /* GAMING — Dark Void Consoles, Games, Hiring, Repairs & Jailbreaking */
           <div className="bg-black text-[#F5F3EE]">
@@ -446,9 +719,9 @@ function NeroStoreApp() {
 
       {/* Clean Footer with discreet private owner padlock (no public "Seller Hub" text) */}
       <footer
-        className={`relative z-10 border-t transition-colors duration-300 ${
+        className={`border-t transition-colors duration-300 ${
           isFashionView
-            ? 'border-black/[0.08] bg-[#F3F3F1] text-neutral-600'
+            ? 'border-black/10 bg-[#EAE9E4] text-neutral-600'
             : 'border-white/[0.08] bg-black text-neutral-500'
         }`}
       >

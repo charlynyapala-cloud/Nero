@@ -253,7 +253,7 @@ export function PortalLanding({
               Ready to play.
             </h2>
             <p className="text-sm text-neutral-400 leading-relaxed max-w-md">
-              Consoles for sale, 24-hour event hiring, expert repairs (describe your fault directly), jailbreaking, and game installations.
+              Consoles for sale, PS4 Slim hiring (with 12 games), expert repairs (describe your fault directly), PS4 jailbreaking, and game installations.
             </p>
             <button
               type="button"

@@ -57,7 +57,6 @@ import {
   updateServiceRequestStatus,
 } from '../services/storeService';
 import { SafeImage } from './SafeImage';
-import { TurntableVideoGenerator } from './TurntableVideoGenerator';
 import { compressImageToDataUrl } from '../lib/imageCompressor';
 import { extractSubjectCutout } from '../lib/backgroundRemover';
 
@@ -148,7 +147,7 @@ export function SellerHub({
   const [preparingBack, setPreparingBack] = useState(false);
   const [frontStatusText, setFrontStatusText] = useState('');
   const [backStatusText, setBackStatusText] = useState('');
-  const [autoExtractBg, setAutoExtractBg] = useState(true);
+  const [autoExtractBg, setAutoExtractBg] = useState(false);
   const [imageChanged, setImageChanged] = useState(false);
   const [backImageChanged, setBackImageChanged] = useState(false);
 
@@ -258,7 +257,7 @@ export function SellerHub({
     setPreparingBack(false);
     setFrontStatusText('');
     setBackStatusText('');
-    setAutoExtractBg(true);
+    setAutoExtractBg(false);
     setImageChanged(false);
     setBackImageChanged(false);
     setEditorOpen(true);
@@ -291,7 +290,7 @@ export function SellerHub({
     setPreparingBack(false);
     setFrontStatusText('');
     setBackStatusText('');
-    setAutoExtractBg(product.category === 'fashion' || product.category === 'accessories');
+    setAutoExtractBg(false);
     setImageChanged(false);
     setBackImageChanged(false);
     setEditorOpen(true);
@@ -554,7 +553,7 @@ export function SellerHub({
         <div>
           <h1 className="text-3xl font-semibold text-[#F5F3EE] tracking-tight">Nero Console</h1>
           <p className="mt-1.5 text-sm text-neutral-400">
-            Private management for fashion 360° listings, consoles, live orders &amp; repair requests.
+            Private management for fashion listings, consoles, live orders &amp; repair requests.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -1259,7 +1258,7 @@ export function SellerHub({
                       </p>
                       <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
                         {form.imageUrl.startsWith('data:image/')
-                          ? 'Transparent cutout displays floating on studio stage'
+                          ? 'Transparent cutout displays cleanly on light gallery backdrop'
                           : form.imageUrl}
                       </p>
                     </div>
@@ -1412,11 +1411,6 @@ export function SellerHub({
                       Uploaded photos save directly to the database for all visitors. Videos require a public link to play across devices.
                     </p>
                   </div>
-
-                  <TurntableVideoGenerator
-                    initialFrontUrl={form.imageUrl}
-                    initialBackUrl={form.backImageUrl ?? ''}
-                  />
                 </div>
               )}
 

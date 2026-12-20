@@ -2,7 +2,6 @@ import { Plus } from 'lucide-react';
 import type { CurrencyCode, Product } from '../types/store';
 import { formatPrice, getProductCoverImage } from '../lib/catalog';
 import { SafeImage } from './SafeImage';
-import { Product360Viewer } from './Product360Viewer';
 
 interface ProductCardProps {
   product: Product;
@@ -21,49 +20,38 @@ export function ProductCard({
 }: ProductCardProps) {
   const outOfStock = product.stock <= 0;
   const isLight = surface === 'light';
-  const isFashion = product.category === 'fashion';
   const coverImageUrl = getProductCoverImage(product);
 
   return (
     <article
-      className={`group flex flex-col rounded-xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 ${
+      className={`group flex flex-col overflow-hidden transition-colors duration-200 ${
         isLight
-          ? 'bg-white border border-black/10 hover:border-black/25'
-          : 'bg-[#060607] border border-white/[0.08] hover:border-white/25'
+          ? 'bg-white border border-black/10 hover:border-black/35 rounded-none'
+          : 'bg-[#060607] border border-white/[0.08] hover:border-white/25 rounded-xl'
       }`}
     >
-      {isFashion ? (
-        <div onClick={() => onSelect(product)} className="w-full cursor-pointer">
-          <Product360Viewer
-            title={product.title}
-            imageUrl={coverImageUrl}
-            backImageUrl={product.backImageUrl}
-            videoUrl={product.videoUrl}
-            category={product.category}
-            aspectClass="aspect-[4/3]"
-            surface="light"
-            compact
-          />
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => onSelect(product)}
-          className="relative aspect-[4/3] w-full overflow-hidden bg-black text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F3EE]"
-          aria-label={`View details for ${product.title}`}
-        >
-          <SafeImage
-            src={coverImageUrl}
-            alt={product.title}
-            category={product.category}
-            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-          />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => onSelect(product)}
+        className={`relative aspect-[4/3] w-full overflow-hidden text-left focus-visible:outline-none ${
+          isLight
+            ? 'bg-white p-4 focus-visible:ring-2 focus-visible:ring-black'
+            : 'bg-black focus-visible:ring-2 focus-visible:ring-[#F5F3EE]'
+        }`}
+        aria-label={`View details for ${product.title}`}
+      >
+        <SafeImage
+          src={coverImageUrl}
+          alt={product.title}
+          category={product.category}
+          tone={isLight ? 'light' : 'dark'}
+          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+        />
+      </button>
 
       <div className="flex flex-1 flex-col p-5 gap-3">
         <div
-          className={`flex items-center justify-between gap-2 text-xs ${
+          className={`flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider ${
             isLight ? 'text-neutral-500' : 'text-neutral-400'
           }`}
         >
@@ -75,7 +63,7 @@ export function ProductCard({
               : 'Accessories'}{' '}
             <span aria-hidden="true">·</span> {product.subcategory}
           </span>
-          <span className="shrink-0 whitespace-nowrap opacity-75">
+          <span className="shrink-0 whitespace-nowrap opacity-80">
             {outOfStock ? 'Sold out' : product.condition}
           </span>
         </div>
@@ -83,12 +71,12 @@ export function ProductCard({
         <button
           type="button"
           onClick={() => onSelect(product)}
-          className="text-left focus-visible:outline-none rounded"
+          className="text-left focus-visible:outline-none"
         >
           <h3
             className={`text-base font-semibold leading-snug line-clamp-2 transition-colors ${
               isLight
-                ? 'text-neutral-900 group-hover:text-black'
+                ? 'text-[#0D0D0E] group-hover:text-black'
                 : 'text-[#F5F3EE] group-hover:text-white'
             }`}
           >
@@ -97,14 +85,14 @@ export function ProductCard({
         </button>
 
         <div
-          className={`mt-auto pt-3 border-t flex items-center justify-between gap-3 ${
-            isLight ? 'border-black/[0.08]' : 'border-white/[0.06]'
+          className={`mt-auto pt-3.5 border-t flex items-center justify-between gap-3 ${
+            isLight ? 'border-black/10' : 'border-white/[0.06]'
           }`}
         >
           <div className="flex items-baseline gap-2">
             <span
               className={`font-mono text-[15px] font-semibold tabular-nums ${
-                isLight ? 'text-black' : 'text-[#F5F3EE]'
+                isLight ? 'text-[#0D0D0E]' : 'text-[#F5F3EE]'
               }`}
             >
               {formatPrice(product.price, currency)}
@@ -120,10 +108,10 @@ export function ProductCard({
             type="button"
             disabled={outOfStock}
             onClick={() => onQuickAdd(product)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
               isLight
-                ? 'bg-black text-white hover:bg-neutral-800'
-                : 'bg-white/[0.08] text-[#F5F3EE] hover:bg-[#F5F3EE] hover:text-black'
+                ? 'bg-[#0D0D0E] text-white hover:bg-neutral-800 rounded-none'
+                : 'bg-white/[0.08] text-[#F5F3EE] hover:bg-[#F5F3EE] hover:text-black rounded-lg'
             }`}
           >
             <Plus className="w-3.5 h-3.5" />

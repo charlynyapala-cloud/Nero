@@ -17,11 +17,17 @@ import {
   buildServiceRequestMessage,
   buildWhatsAppUrl,
   CONSOLE_HIRE_PACKAGES,
+  CONSOLE_HIRE_SESSIONS,
   CONSOLE_MODELS,
   formatPrice,
+  JAILBREAK_OPTIONS,
+  PS4_JAILBREAK_PRICE,
   REPAIR_ISSUES,
 } from '../lib/catalog';
 import { createServiceRequest } from '../services/storeService';
+
+const HIRE_CONSOLE_MODEL = 'PlayStation 4 Slim (PS4 Slim)';
+const JAILBREAK_CONSOLE_MODEL = 'PlayStation 4 (PS4)';
 
 interface GamingServicesSectionProps {
   user: User | null;
@@ -45,13 +51,53 @@ export function GamingServicesSection({
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState<ServiceRequest | null>(null);
 
-  const selectQuickHire = (pkgTitle: string) => {
+  const handleServiceTypeChange = (nextType: ServiceRequestType) => {
+    setServiceType(nextType);
+    if (nextType === 'hire') {
+      setConsoleModel(HIRE_CONSOLE_MODEL);
+      if (!CONSOLE_HIRE_SESSIONS.includes(issueCategory)) {
+        setIssueCategory(CONSOLE_HIRE_SESSIONS[0]);
+      }
+    } else if (nextType === 'jailbreak') {
+      setConsoleModel(JAILBREAK_CONSOLE_MODEL);
+      setIssueCategory(JAILBREAK_OPTIONS[0]);
+    } else {
+      if (
+        CONSOLE_HIRE_SESSIONS.includes(issueCategory) ||
+        JAILBREAK_OPTIONS.includes(issueCategory)
+      ) {
+        setIssueCategory(
+          nextType === 'games' ? 'Game Installation & Storage Upgrade' : REPAIR_ISSUES[0],
+        );
+      }
+      if (!CONSOLE_MODELS.includes(consoleModel)) {
+        setConsoleModel(CONSOLE_MODELS[0]);
+      }
+    }
+  };
+
+  const selectQuickHire = (sessionOption: string) => {
     setServiceType('hire');
-    setConsoleModel(pkgTitle);
-    setIssueCategory('Console Rental');
+    setConsoleModel(HIRE_CONSOLE_MODEL);
+    setIssueCategory(sessionOption);
     setSubmitted(null);
     document.getElementById('service-form')?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  const selectQuickJailbreak = () => {
+    setServiceType('jailbreak');
+    setConsoleModel(JAILBREAK_CONSOLE_MODEL);
+    setIssueCategory(JAILBREAK_OPTIONS[0]);
+    setSubmitted(null);
+    document.getElementById('service-form')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const resolvedConsoleModel =
+    serviceType === 'hire'
+      ? HIRE_CONSOLE_MODEL
+      : serviceType === 'jailbreak'
+      ? JAILBREAK_CONSOLE_MODEL
+      : consoleModel;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -68,7 +114,7 @@ export function GamingServicesSection({
       }
       const created = await createServiceRequest({
         serviceType,
-        consoleModel,
+        consoleModel: resolvedConsoleModel,
         issueCategory,
         description,
         customerName: customerName || activeUser.displayName || 'Customer',
@@ -87,7 +133,7 @@ export function GamingServicesSection({
   const draftMessage = buildServiceRequestMessage({
     requestNumber: submitted?.requestNumber ?? 'REQUEST',
     serviceType,
-    consoleModel,
+    consoleModel: resolvedConsoleModel,
     issueCategory,
     description: description || 'Please share pricing and availability.',
     customerName: customerName || user?.displayName || 'Customer',
@@ -104,7 +150,7 @@ export function GamingServicesSection({
             Repairs, hiring, jailbreaking &amp; games
           </h2>
           <p className="mt-2.5 text-sm text-neutral-400 leading-relaxed">
-            Bring your console for fast diagnostics, hire a complete gaming setup for events, or get jailbreak services and game installations loaded directly onto your console.
+            Bring your console for fast diagnostics, hire a PS4 Slim with 12 games of your choice (KSh 400 daytime / KSh 300 night time), or get jailbreak services and game installations loaded directly onto your console.
           </p>
         </div>
 
@@ -116,12 +162,24 @@ export function GamingServicesSection({
               HDMI port replacement, thermal paste &amp; fan cleaning, stick drift fixes, power supply faults, and disk drive servicing.
             </p>
           </div>
-          <div className="bg-[#060607] border border-white/10 rounded-xl p-6 space-y-3">
-            <Cpu className="w-6 h-6 text-[#F5F3EE] stroke-[1.5]" />
-            <h3 className="text-base font-semibold text-[#F5F3EE]">Jailbreaking &amp; Firmware</h3>
-            <p className="text-sm text-neutral-400 leading-relaxed">
-              Safe software optimization, firmware checks, storage upgrades, and custom console setup for eligible PS4, PS3, and Switch models.
+          <div className="bg-[#060607] border border-white/10 rounded-xl p-6 space-y-3 flex flex-col">
+            <div className="flex items-center justify-between gap-2">
+              <Cpu className="w-6 h-6 text-[#F5F3EE] stroke-[1.5]" />
+              <span className="font-mono text-xs font-semibold text-[#F5F3EE] tabular-nums">
+                {formatPrice(PS4_JAILBREAK_PRICE, settings.currency)}
+              </span>
+            </div>
+            <h3 className="text-base font-semibold text-[#F5F3EE]">PS4 Jailbreaking</h3>
+            <p className="text-sm text-neutral-400 leading-relaxed flex-1">
+              PS4 jailbreaking only — {formatPrice(PS4_JAILBREAK_PRICE, settings.currency)} flat rate. Firmware check, optimization, and setup for eligible PS4 consoles.
             </p>
+            <button
+              type="button"
+              onClick={selectQuickJailbreak}
+              className="mt-2 self-start text-xs font-semibold text-[#F5F3EE] hover:underline"
+            >
+              Book PS4 jailbreak →
+            </button>
           </div>
           <div className="bg-[#060607] border border-white/10 rounded-xl p-6 space-y-3">
             <Disc3 className="w-6 h-6 text-[#F5F3EE] stroke-[1.5]" />
@@ -133,12 +191,19 @@ export function GamingServicesSection({
         </div>
       </div>
 
-      {/* Console Hiring Packages */}
+      {/* Console Hiring Packages — PS4 Slim Only */}
       <div className="space-y-6">
-        <h3 className="font-display text-2xl font-semibold text-[#F5F3EE]">
-          Console hiring packages
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h3 className="font-display text-2xl font-semibold text-[#F5F3EE]">
+              Console hiring — PS4 Slim only
+            </h3>
+            <p className="mt-1 text-xs text-neutral-400">
+              PS4 Slim available for hire with 12 games of your choice · KSh 400 daytime · KSh 300 night time.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {CONSOLE_HIRE_PACKAGES.map((pkg) => (
             <article
               key={pkg.id}
@@ -157,10 +222,10 @@ export function GamingServicesSection({
               </div>
               <button
                 type="button"
-                onClick={() => selectQuickHire(pkg.title)}
+                onClick={() => selectQuickHire(pkg.sessionOption)}
                 className="mt-auto w-full py-2.5 text-xs font-semibold rounded-lg bg-[#F5F3EE] hover:bg-[#E6E2D8] text-black transition-colors"
               >
-                Book console hire
+                Book {pkg.unit.toLowerCase()}
               </button>
             </article>
           ))}
@@ -177,7 +242,7 @@ export function GamingServicesSection({
             Describe your repair or book a service
           </h3>
           <p className="text-sm text-neutral-400 leading-relaxed">
-            Tell us your console model and what needs fixing, hiring, jailbreaking, or installing. Submitting notifies us immediately, or message either WhatsApp line directly.
+            Tell us your console model and what needs fixing, hiring (PS4 Slim with 12 games of your choice), jailbreaking, or installing. Submitting notifies us immediately, or message either WhatsApp line directly.
           </p>
 
           <div className="pt-2 grid grid-cols-2 gap-2.5">
@@ -257,7 +322,7 @@ export function GamingServicesSection({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => setServiceType(t.id)}
+                    onClick={() => handleServiceTypeChange(t.id)}
                     className={`flex-1 min-w-[100px] px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                       serviceType === t.id
                         ? 'bg-[#F5F3EE] text-black'
@@ -271,13 +336,26 @@ export function GamingServicesSection({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-neutral-300 mb-1.5">Console model</label>
+                  <label className="block text-xs text-neutral-300 mb-1.5">
+                    Console model{' '}
+                    {serviceType === 'hire'
+                      ? '(PS4 Slim only)'
+                      : serviceType === 'jailbreak'
+                      ? '(PS4 only)'
+                      : ''}
+                  </label>
                   <select
-                    value={consoleModel}
+                    value={resolvedConsoleModel}
                     onChange={(e) => setConsoleModel(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] focus:outline-none focus:border-[#F5F3EE]"
+                    disabled={serviceType === 'hire' || serviceType === 'jailbreak'}
+                    className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] focus:outline-none focus:border-[#F5F3EE] disabled:opacity-80"
                   >
-                    {CONSOLE_MODELS.map((m) => (
+                    {(serviceType === 'hire'
+                      ? [HIRE_CONSOLE_MODEL]
+                      : serviceType === 'jailbreak'
+                      ? [JAILBREAK_CONSOLE_MODEL]
+                      : CONSOLE_MODELS
+                    ).map((m) => (
                       <option key={m} value={m}>
                         {m}
                       </option>
@@ -286,13 +364,25 @@ export function GamingServicesSection({
                 </div>
 
                 <div>
-                  <label className="block text-xs text-neutral-300 mb-1.5">Issue / Request type</label>
+                  <label className="block text-xs text-neutral-300 mb-1.5">
+                    {serviceType === 'hire'
+                      ? 'Hire session & rate'
+                      : serviceType === 'jailbreak'
+                      ? 'Jailbreak rate'
+                      : 'Issue / Request type'}
+                  </label>
                   <select
                     value={issueCategory}
                     onChange={(e) => setIssueCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] focus:outline-none focus:border-[#F5F3EE]"
+                    disabled={serviceType === 'jailbreak'}
+                    className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] focus:outline-none focus:border-[#F5F3EE] disabled:opacity-80"
                   >
-                    {REPAIR_ISSUES.map((issue) => (
+                    {(serviceType === 'hire'
+                      ? CONSOLE_HIRE_SESSIONS
+                      : serviceType === 'jailbreak'
+                      ? JAILBREAK_OPTIONS
+                      : REPAIR_ISSUES
+                    ).map((issue) => (
                       <option key={issue} value={issue}>
                         {issue}
                       </option>
@@ -303,7 +393,11 @@ export function GamingServicesSection({
 
               <div>
                 <label className="block text-xs text-neutral-300 mb-1.5">
-                  Describe the issue, games you want, or hire dates
+                  {serviceType === 'hire'
+                    ? 'List the 12 games of your choice & hire details'
+                    : serviceType === 'jailbreak'
+                    ? 'PS4 model, current firmware & notes (KSh 3,000)'
+                    : 'Describe the issue, games you want, or hire dates'}
                 </label>
                 <textarea
                   rows={4}
@@ -312,7 +406,13 @@ export function GamingServicesSection({
                   maxLength={1000}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Example: PS4 Pro shows no display after power outage, or I need PS5 hire for Saturday with 2 controllers and FC25..."
+                  placeholder={
+                    serviceType === 'hire'
+                      ? 'List the 12 games you want installed (e.g. FC 25, GTA V, Mortal Kombat, NFS Heat...) and your pickup / drop-off details...'
+                      : serviceType === 'jailbreak'
+                      ? 'Share your PS4 model (Slim / Pro / Fat), current system software version if known, and preferred drop-off day...'
+                      : 'Example: PS4 Pro shows no display after power outage, or I need PS4 Slim hire (daytime KSh 400 / night time KSh 300) with my 12 games...'
+                  }
                   className="w-full px-3.5 py-2.5 text-sm bg-black border border-white/15 rounded-lg text-[#F5F3EE] placeholder-neutral-600 focus:outline-none focus:border-[#F5F3EE] resize-none"
                 />
               </div>

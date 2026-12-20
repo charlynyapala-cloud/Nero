@@ -39,26 +39,32 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
 
 export const CONSOLE_HIRE_PACKAGES = [
   {
-    id: 'ps5-day',
-    title: 'PlayStation 5 Setup',
-    rate: 2500,
-    unit: 'per 24 hrs',
-    details: 'PS5 console, 2 DualSense controllers, FIFA / FC25, Mortal Kombat, GTA V.',
+    id: 'ps4-slim-daytime',
+    title: 'PS4 Slim — Daytime',
+    rate: 400,
+    unit: 'Daytime Hire',
+    sessionOption: 'Daytime Hire — KSh 400 (12 games of choice)',
+    details: 'PS4 Slim console only · Includes 12 games of your choice installed and ready to play.',
   },
   {
-    id: 'ps4-day',
-    title: 'PlayStation 4 Pro Setup',
-    rate: 1500,
-    unit: 'per 24 hrs',
-    details: 'PS4 Pro 1TB, 2 controllers, pre-installed multiplayer & sports titles.',
+    id: 'ps4-slim-nighttime',
+    title: 'PS4 Slim — Night Time',
+    rate: 300,
+    unit: 'Night Time Hire',
+    sessionOption: 'Night Time Hire — KSh 300 (12 games of choice)',
+    details: 'PS4 Slim console only · Includes 12 games of your choice installed and ready to play.',
   },
-  {
-    id: 'xbox-day',
-    title: 'Xbox Series X Event Kit',
-    rate: 2200,
-    unit: 'per 24 hrs',
-    details: 'Xbox Series X, 2 controllers, Game Pass ready for tournaments & parties.',
-  },
+];
+
+export const CONSOLE_HIRE_SESSIONS = [
+  'Daytime Hire — KSh 400 (12 games of choice)',
+  'Night Time Hire — KSh 300 (12 games of choice)',
+];
+
+export const PS4_JAILBREAK_PRICE = 3000;
+
+export const JAILBREAK_OPTIONS = [
+  'PS4 Jailbreak — KSh 3,000',
 ];
 
 export const REPAIR_ISSUES = [
@@ -73,8 +79,9 @@ export const REPAIR_ISSUES = [
 ];
 
 export const CONSOLE_MODELS = [
+  'PlayStation 4 Slim (PS4 Slim)',
   'PlayStation 5 (PS5)',
-  'PlayStation 4 Pro / Slim / Fat',
+  'PlayStation 4 Pro / Fat',
   'Xbox Series X / S',
   'Xbox One',
   'Nintendo Switch',
