@@ -9,6 +9,7 @@ import {
   PackagePlus,
   Plus,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Upload,
   UserPlus,
@@ -58,6 +59,7 @@ import {
 import { SafeImage } from './SafeImage';
 import { TurntableVideoGenerator } from './TurntableVideoGenerator';
 import { compressImageToDataUrl } from '../lib/imageCompressor';
+import { extractSubjectCutout } from '../lib/backgroundRemover';
 
 interface SellerHubProps {
   user: User | null;
@@ -144,6 +146,9 @@ export function SellerHub({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [preparingFront, setPreparingFront] = useState(false);
   const [preparingBack, setPreparingBack] = useState(false);
+  const [frontStatusText, setFrontStatusText] = useState('');
+  const [backStatusText, setBackStatusText] = useState('');
+  const [autoExtractBg, setAutoExtractBg] = useState(true);
   const [imageChanged, setImageChanged] = useState(false);
   const [backImageChanged, setBackImageChanged] = useState(false);
 
@@ -251,6 +256,9 @@ export function SellerHub({
     setVariantsText('S, M, L, XL');
     setPreparingFront(false);
     setPreparingBack(false);
+    setFrontStatusText('');
+    setBackStatusText('');
+    setAutoExtractBg(true);
     setImageChanged(false);
     setBackImageChanged(false);
     setEditorOpen(true);
@@ -281,6 +289,9 @@ export function SellerHub({
     setVariantsText(product.variants.join(', '));
     setPreparingFront(false);
     setPreparingBack(false);
+    setFrontStatusText('');
+    setBackStatusText('');
+    setAutoExtractBg(product.category === 'fashion' || product.category === 'accessories');
     setImageChanged(false);
     setBackImageChanged(false);
     setEditorOpen(true);
@@ -290,22 +301,73 @@ export function SellerHub({
   const handlePhotoUpload = async (file: File | null, slot: 'front' | 'back') => {
     if (!file) return;
     setError('');
+    const setStatus = slot === 'front' ? setFrontStatusText : setBackStatusText;
     if (slot === 'front') setPreparingFront(true);
     else setPreparingBack(true);
+
     try {
-      const dataUrl = await compressImageToDataUrl(file);
+      let fileToSave = file;
+      const shouldExtract =
+        autoExtractBg && (form.category === 'fashion' || form.category === 'accessories');
+      if (shouldExtract) {
+        fileToSave = await extractSubjectCutout(file, setStatus);
+      }
+      setStatus('Optimizing cutout for database...');
+      const dataUrl = await compressImageToDataUrl(fileToSave);
       if (slot === 'front') {
         setForm((prev) => ({ ...prev, imageUrl: dataUrl }));
         setImageChanged(true);
-        showNotice('Cover photo ready — tap Save/Publish to upload it to the database.');
+        showNotice(
+          shouldExtract
+            ? 'Item cut out cleanly — tap Save/Publish to upload it.'
+            : 'Cover photo ready — tap Save/Publish to upload it.',
+        );
       } else {
         setForm((prev) => ({ ...prev, backImageUrl: dataUrl }));
         setBackImageChanged(true);
-        showNotice('Back photo ready — tap Save/Publish to upload it to the database.');
+        showNotice(
+          shouldExtract
+            ? 'Back cutout ready — tap Save/Publish to upload it.'
+            : 'Back photo ready — tap Save/Publish to upload it.',
+        );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to upload photo. Please try a different image.');
+      setError(
+        err instanceof Error ? err.message : 'Unable to extract/upload photo. Please try a different image.',
+      );
     } finally {
+      setStatus('');
+      if (slot === 'front') setPreparingFront(false);
+      else setPreparingBack(false);
+    }
+  };
+
+  const handleExtractExistingPhoto = async (slot: 'front' | 'back') => {
+    const sourceUrl = slot === 'front' ? form.imageUrl : form.backImageUrl;
+    if (!sourceUrl) return;
+    setError('');
+    const setStatus = slot === 'front' ? setFrontStatusText : setBackStatusText;
+    if (slot === 'front') setPreparingFront(true);
+    else setPreparingBack(true);
+
+    try {
+      const cutoutFile = await extractSubjectCutout(sourceUrl, setStatus);
+      setStatus('Optimizing cutout for database...');
+      const dataUrl = await compressImageToDataUrl(cutoutFile);
+      if (slot === 'front') {
+        setForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+        setImageChanged(true);
+      } else {
+        setForm((prev) => ({ ...prev, backImageUrl: dataUrl }));
+        setBackImageChanged(true);
+      }
+      showNotice('Item extracted from background — tap Save changes to update the store.');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to extract item from that photo.',
+      );
+    } finally {
+      setStatus('');
       if (slot === 'front') setPreparingFront(false);
       else setPreparingBack(false);
     }
@@ -1144,11 +1206,11 @@ export function SellerHub({
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <label className="block text-xs text-neutral-300">
-                    Cover photo (original picture saved to database)
+                    Cover photo (original cutout saved to database)
                   </label>
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#F5F3EE] text-black hover:bg-[#E6E2D8] cursor-pointer whitespace-nowrap">
                     <Upload className="w-3.5 h-3.5" />
-                    <span>{preparingFront ? 'Preparing...' : 'Upload photo'}</span>
+                    <span>{preparingFront ? 'Extracting...' : 'Upload photo'}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1162,38 +1224,66 @@ export function SellerHub({
                   </label>
                 </div>
 
+                {(form.category === 'fashion' || form.category === 'accessories') && (
+                  <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={autoExtractBg}
+                      onChange={(e) => setAutoExtractBg(e.target.checked)}
+                      className="accent-[#F5F3EE]"
+                    />
+                    <span>Auto-extract shoe / item from background when uploading</span>
+                  </label>
+                )}
+
+                {preparingFront && frontStatusText && (
+                  <p className="text-[11px] text-amber-300 font-mono">{frontStatusText}</p>
+                )}
+
                 {form.imageUrl && !form.imageUrl.includes('image_31aa5883.png') ? (
                   <div className="flex items-center gap-3 p-2.5 rounded-lg bg-black border border-white/15">
-                    <div className="w-16 h-16 rounded-md overflow-hidden bg-neutral-900 shrink-0 border border-white/10">
+                    <div className="w-16 h-16 rounded-md overflow-hidden bg-white shrink-0 border border-white/10 p-1">
                       <SafeImage
                         src={form.imageUrl}
                         alt={form.title || 'Selected cover photo'}
                         category={form.category}
+                        tone="light"
                         className="w-full h-full object-contain"
                       />
                     </div>
                     <div className="min-w-0 flex-1 text-xs">
                       <p className="font-medium text-[#F5F3EE]">
                         {form.imageUrl.startsWith('data:image/')
-                          ? 'Original cover photo ready to save'
+                          ? 'Cover photo ready to save'
                           : 'Selected cover photo URL'}
                       </p>
                       <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
                         {form.imageUrl.startsWith('data:image/')
-                          ? 'Will appear uncropped on every card and device'
+                          ? 'Transparent cutout displays floating on studio stage'
                           : form.imageUrl}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setForm({ ...form, imageUrl: '' });
-                        setImageChanged(true);
-                      }}
-                      className="px-2.5 py-1 text-[11px] text-neutral-400 hover:text-red-400"
-                    >
-                      Remove
-                    </button>
+                    <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={preparingFront}
+                        onClick={() => void handleExtractExistingPhoto('front')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/20 text-[11px] text-[#F5F3EE] hover:bg-white/10 disabled:opacity-40 whitespace-nowrap"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        Extract
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm({ ...form, imageUrl: '' });
+                          setImageChanged(true);
+                        }}
+                        className="px-2 py-1 text-[11px] text-neutral-400 hover:text-red-400"
+                      >
+                        Remove
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <p className="text-[11px] text-neutral-400">
@@ -1245,13 +1335,17 @@ export function SellerHub({
                         />
                       </label>
                     </div>
+                    {preparingBack && backStatusText && (
+                      <p className="text-[11px] text-amber-300 font-mono">{backStatusText}</p>
+                    )}
                     {form.backImageUrl ? (
                       <div className="flex items-center gap-3 p-2 rounded-lg bg-black border border-white/15">
-                        <div className="w-12 h-12 rounded overflow-hidden bg-neutral-900 shrink-0">
+                        <div className="w-12 h-12 rounded overflow-hidden bg-white p-1 shrink-0">
                           <SafeImage
                             src={form.backImageUrl}
                             alt="Selected back photo"
                             category={form.category}
+                            tone="light"
                             className="w-full h-full object-contain"
                           />
                         </div>
@@ -1260,6 +1354,15 @@ export function SellerHub({
                             ? 'Back photo ready to save'
                             : 'Back photo URL attached'}
                         </span>
+                        <button
+                          type="button"
+                          disabled={preparingBack}
+                          onClick={() => void handleExtractExistingPhoto('back')}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-white/20 text-[11px] text-[#F5F3EE] hover:bg-white/10 disabled:opacity-40 whitespace-nowrap"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          Extract
+                        </button>
                         <button
                           type="button"
                           onClick={() => {

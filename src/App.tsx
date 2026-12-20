@@ -29,7 +29,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { TrackOrderView } from './components/TrackOrderView';
 import { SellerHub } from './components/SellerHub';
 import { WhatsAppButton } from './components/WhatsAppButton';
-import { HalftoneMatrixBackground } from './components/HalftoneMatrixBackground';
+import { FashionShowcase } from './components/FashionShowcase';
 
 type GamingSubFilter = 'all' | 'Consoles' | 'Gear' | 'Games & Gear';
 
@@ -220,10 +220,11 @@ function NeroStoreApp() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-black text-[#F5F3EE] transition-colors duration-300">
-      {/* Animated monochrome halftone matrix backdrop behind Fashion */}
-      {isFashionView && <HalftoneMatrixBackground />}
-
+    <div
+      className={`min-h-screen flex flex-col transition-colors duration-300 ${
+        isFashionView ? 'bg-[#F3F3F1] text-[#111111]' : 'bg-black text-[#F5F3EE]'
+      }`}
+    >
       {/* Space Warp Arrival Intro */}
       {showIntro && <SpaceIntro onComplete={() => setShowIntro(false)} />}
 
@@ -231,7 +232,7 @@ function NeroStoreApp() {
       <header
         className={`sticky top-0 z-30 backdrop-blur-md border-b transition-colors duration-300 ${
           isFashionView
-            ? 'bg-black/75 border-white/10'
+            ? 'bg-[#F3F3F1]/90 border-black/[0.07]'
             : 'bg-black/90 border-white/[0.08]'
         }`}
       >
@@ -243,42 +244,57 @@ function NeroStoreApp() {
             className="whitespace-nowrap shrink-0 focus-visible:outline-none rounded"
             aria-label="Nero fashion and gaming company home"
           >
-            <NeroBrand tone="light" size="sm" />
+            <NeroBrand tone={isFashionView ? 'dark' : 'light'} size="sm" />
           </button>
 
-          {/* Zone 2: Clean single-line public nav */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-400"
-          >
-            {(
-              [
-                { id: 'home', label: 'Home' },
-                { id: 'fashion', label: 'Fashion' },
-                { id: 'gaming', label: 'Gaming' },
-                { id: 'orders', label: 'Orders' },
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.id)}
-                className={`transition-colors whitespace-nowrap shrink-0 ${
-                  view === item.id
-                    ? 'text-[#F5F3EE] font-semibold'
-                    : 'hover:text-[#F5F3EE]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          {/* Zone 2: Clean single-line public nav (or centered BACK in editorial Fashion view matching reference) */}
+          {isFashionView ? (
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-600 hover:text-black transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+          ) : (
+            <nav
+              aria-label="Primary navigation"
+              className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-400"
+            >
+              {(
+                [
+                  { id: 'home', label: 'Home' },
+                  { id: 'fashion', label: 'Fashion' },
+                  { id: 'gaming', label: 'Gaming' },
+                  { id: 'orders', label: 'Orders' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(item.id)}
+                  className={`transition-colors whitespace-nowrap shrink-0 ${
+                    view === item.id
+                      ? 'text-[#F5F3EE] font-semibold'
+                      : 'hover:text-[#F5F3EE]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          )}
 
           {/* Zone 3: Single primary action */}
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 bg-[#F5F3EE] hover:bg-[#E6E2D8] text-black"
+            className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              isFashionView
+                ? 'bg-transparent hover:bg-black/5 text-[#111111] border border-black/15'
+                : 'bg-[#F5F3EE] hover:bg-[#E6E2D8] text-black'
+            }`}
           >
             <ShoppingBag className="w-4 h-4" />
             <span className="tabular-nums">Cart ({cartCount})</span>
@@ -307,78 +323,17 @@ function NeroStoreApp() {
             onBrowseCatalog={() => navigate('home')}
           />
         ) : view === 'fashion' ? (
-          /* FASHION — Floating over the animated monochrome halftone square-dot wave matrix */
-          <div className="relative text-[#F5F3EE]">
-            <section className="border-b border-white/10 bg-black/45 backdrop-blur-[2px]">
-              <div className="max-w-7xl mx-auto px-6 py-10 lg:py-14 flex flex-col md:flex-row md:items-end justify-between gap-6">
-                <div className="space-y-4 max-w-xl">
-                  <button
-                    type="button"
-                    onClick={() => navigate('home')}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-300 hover:text-[#F5F3EE]"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    Back to home
-                  </button>
-                  <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#F5F3EE] leading-[1.05]">
-                    Nero Fashion
-                  </h1>
-                  <p className="text-sm sm:text-base text-neutral-300 leading-relaxed">
-                    Structured outerwear, heavyweight hoodies, knitwear, and everyday statement pieces cut for clean proportions and lasting detail.
-                  </p>
-                </div>
-
-                <div className="relative w-full md:w-72">
-                  <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search hoodies, jackets, sneakers..."
-                    className="w-full pl-10 pr-4 py-2.5 text-sm bg-black/80 backdrop-blur-sm border border-white/20 rounded-lg text-[#F5F3EE] placeholder-neutral-400 focus:outline-none focus:border-[#F5F3EE]"
-                  />
-                </div>
-              </div>
-            </section>
-
-            <section className="max-w-7xl mx-auto px-6 py-14 sm:py-16">
-              <div className="flex items-center justify-between mb-8 px-4 py-2.5 rounded-lg bg-black/70 backdrop-blur-sm border border-white/10">
-                <h2 className="font-display text-2xl font-semibold text-[#F5F3EE]">Collection</h2>
-                <span className="text-xs font-mono text-neutral-300 tabular-nums">
-                  {fashionProducts.length} pieces
-                </span>
-              </div>
-
-              {catalogError ? (
-                <div className="p-6 rounded-xl bg-red-950/80 backdrop-blur-sm border border-red-500/40 text-sm text-red-200">
-                  {catalogError}
-                </div>
-              ) : loadingCatalog ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="aspect-[4/5] rounded-xl bg-black/75 border border-white/10 animate-pulse" />
-                  ))}
-                </div>
-              ) : fashionProducts.length === 0 ? (
-                <div className="p-12 rounded-xl border border-white/15 bg-black/75 backdrop-blur-sm text-center text-sm text-neutral-300">
-                  No fashion pieces listed yet.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {fashionProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      currency={settings.currency}
-                      surface="dark"
-                      onSelect={setSelectedProduct}
-                      onQuickAdd={(p) => addToCart(p)}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
+          <FashionShowcase
+            products={fashionProducts}
+            loading={loadingCatalog}
+            error={catalogError}
+            currency={settings.currency}
+            settings={settings}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onAddToCart={addToCart}
+            onBackHome={() => navigate('home')}
+          />
         ) : view === 'gaming' ? (
           /* GAMING — Dark Void Consoles, Games, Hiring, Repairs & Jailbreaking */
           <div className="bg-black text-[#F5F3EE]">
@@ -493,7 +448,7 @@ function NeroStoreApp() {
       <footer
         className={`relative z-10 border-t transition-colors duration-300 ${
           isFashionView
-            ? 'border-white/10 bg-black/75 backdrop-blur-md text-neutral-400'
+            ? 'border-black/[0.08] bg-[#F3F3F1] text-neutral-600'
             : 'border-white/[0.08] bg-black text-neutral-500'
         }`}
       >
@@ -517,7 +472,8 @@ function NeroStoreApp() {
               href={buildWhatsAppUrl(settings.whatsappNumber, settings.whatsappGreeting)}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline font-medium text-[#25D366]"
+              className="hover:underline font-medium"
+              style={{ color: isFashionView ? '#107c39' : '#25D366' }}
             >
               WhatsApp Line 1
             </a>
@@ -525,7 +481,8 @@ function NeroStoreApp() {
               href={buildWhatsAppUrl(settings.whatsappNumberSecondary, settings.whatsappGreeting)}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline font-medium text-[#25D366]"
+              className="hover:underline font-medium"
+              style={{ color: isFashionView ? '#107c39' : '#25D366' }}
             >
               WhatsApp Line 2
             </a>
