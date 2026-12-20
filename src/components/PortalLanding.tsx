@@ -7,7 +7,7 @@ import {
   GAMING_PS5_IMAGE,
   GAMING_XBOX_IMAGE,
 } from '../lib/catalog';
-import { NeroBrand } from './NeroBrand';
+import { NeroAstroWordmark, NeroBrand } from './NeroBrand';
 
 interface PortalLandingProps {
   autoScrollStart?: boolean;
@@ -286,8 +286,9 @@ export function PortalLanding({
           >
             <div className="relative z-10 flex items-start justify-between gap-4">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-500">
-                  Nero Apparel
+                <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-500 flex items-center gap-1.5">
+                  <NeroAstroWordmark className="h-2.5 w-auto" color="#737373" />
+                  <span>Apparel</span>
                 </p>
                 <h2 className="mt-2 font-display text-5xl sm:text-6xl font-bold tracking-tight text-black leading-none">
                   Fashion

@@ -28,7 +28,7 @@ import {
 import { auth, signInWithGoogle, signOutUser } from './lib/firebase';
 import { checkIsAdminRecord, fetchProducts, fetchStoreSettings } from './services/storeService';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { NeroBrand } from './components/NeroBrand';
+import { NeroAstroWordmark, NeroBrand } from './components/NeroBrand';
 import { SpaceIntro } from './components/SpaceIntro';
 import { PortalLanding } from './components/PortalLanding';
 import { ProductCard } from './components/ProductCard';
@@ -271,7 +271,7 @@ function NeroStoreApp() {
             type="button"
             onClick={() => navigate('home')}
             className="whitespace-nowrap shrink-0 focus-visible:outline-none rounded"
-            aria-label="Nero fashion and gaming company home"
+            aria-label="nero fashion and gaming company home"
           >
             <NeroBrand tone={isFashionView ? 'dark' : 'light'} size="sm" />
           </button>
@@ -376,7 +376,7 @@ function NeroStoreApp() {
 
                   <div className="text-right hidden sm:block pt-8">
                     <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-700 leading-relaxed">
-                      Nero
+                      <span className="lowercase">nero</span>
                       <br />
                       Collection
                       <br />
@@ -386,11 +386,13 @@ function NeroStoreApp() {
                   </div>
                 </div>
 
-                {/* Oversized Bold Backdrop Wordmark */}
+                {/* Oversized Bold Backdrop Wordmark matching logo */}
                 <div className="py-2 sm:py-6 text-center overflow-hidden">
-                  <h1 className="font-display font-bold uppercase tracking-[-0.045em] text-[#0D0D0E] leading-[0.84] text-[22vw] sm:text-[18vw] lg:text-[13.5rem] select-none">
-                    NERO
-                  </h1>
+                  <h1 className="sr-only">nero</h1>
+                  <NeroAstroWordmark
+                    className="w-[74vw] max-w-[760px] h-auto mx-auto select-none"
+                    color="#0D0D0E"
+                  />
                 </div>
 
                 {/* Bottom Action Row */}
@@ -451,7 +453,7 @@ function NeroStoreApp() {
                       All Pieces
                     </h2>
                     <p className="mt-1.5 text-xs text-neutral-400 leading-relaxed">
-                      Every published item across the live Nero wardrobe.
+                      Every published item across the live nero wardrobe.
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[#F5F3EE]">
@@ -601,7 +603,7 @@ function NeroStoreApp() {
                     <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#0D0D0E]">
                       Secure Checkout
                     </p>
-                    <p className="mt-1 text-xs text-neutral-600">Saved to your Nero account</p>
+                    <p className="mt-1 text-xs text-neutral-600">Saved to your nero account</p>
                   </div>
                 </div>
               </div>
@@ -621,8 +623,9 @@ function NeroStoreApp() {
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Back to portals
                   </button>
-                  <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#F5F3EE]">
-                    Nero Gaming
+                  <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#F5F3EE] flex flex-wrap items-baseline gap-3">
+                    <NeroAstroWordmark className="h-7 sm:h-9 w-auto translate-y-[0.04em]" color="#F5F3EE" />
+                    <span>Gaming</span>
                   </h1>
                   <p className="text-sm text-neutral-400 max-w-lg">
                     Consoles for sale, game sales &amp; installs, console hiring, jailbreaking, and fast hardware repairs priced in Kenyan Shillings.
@@ -727,7 +730,7 @@ function NeroStoreApp() {
       >
         <div className="max-w-7xl mx-auto px-6 pt-8 pb-20 sm:pb-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:pr-44">
           <div className="flex items-center gap-2.5">
-            <span>© {new Date().getFullYear()} Nero fashion and gaming company</span>
+            <span>© {new Date().getFullYear()} nero fashion and gaming company</span>
             <button
               type="button"
               onClick={() => {

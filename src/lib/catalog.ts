@@ -32,7 +32,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   currency: 'KES',
   whatsappNumber: WHATSAPP_LINE_PRIMARY,
   whatsappNumberSecondary: WHATSAPP_LINE_SECONDARY,
-  whatsappGreeting: 'Hello Nero Fashion & Gaming! I would like to inquire about an item or service.',
+  whatsappGreeting: 'Hello nero Fashion & Gaming! I would like to inquire about an item or service.',
   shippingFee: 350,
   freeShippingThreshold: 15000,
 };
@@ -141,7 +141,7 @@ export function buildProductInquiryMessage(
   currency: CurrencyCode,
 ): string {
   return [
-    `Hello Nero! I'm interested in *${product.title}*`,
+    `Hello nero! I'm interested in *${product.title}*`,
     variant ? `(Option: ${variant})` : '',
     `priced at ${formatPrice(product.price, currency)}`,
     `[SKU: ${product.sku}].`,
@@ -169,8 +169,8 @@ export function buildCartOrderMessage(
   const total = subtotal + shippingFee;
   const lines = [
     customer?.orderNumber
-      ? `NEW NERO ORDER: ${customer.orderNumber}`
-      : 'New Order — Nero Fashion & Gaming',
+      ? `NEW nero ORDER: ${customer.orderNumber}`
+      : 'New Order — nero Fashion & Gaming',
     '',
     ...items.map(
       (item, i) =>
@@ -212,7 +212,7 @@ export function buildServiceRequestMessage(req: Pick<
       ? 'Jailbreak Service'
       : 'Game Sales / Install';
   return [
-    `NERO GAMING REQUEST (${req.requestNumber})`,
+    `nero GAMING REQUEST (${req.requestNumber})`,
     `Service: ${typeLabel}`,
     `Console: ${req.consoleModel}`,
     `Category: ${req.issueCategory}`,
@@ -227,7 +227,7 @@ export function buildServiceRequestMessage(req: Pick<
 export function buildOrderBuyerMessage(order: Order): string {
   return [
     `Hello ${order.customerName},`,
-    `Update on your Nero order ${order.orderNumber} (${order.status.toUpperCase()}).`,
+    `Update on your nero order ${order.orderNumber} (${order.status.toUpperCase()}).`,
     `Total: ${formatPrice(order.total, order.currency)}.`,
     'Reply here if you have any delivery questions.',
   ].join(' ');

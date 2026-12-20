@@ -139,7 +139,7 @@ export function NeroBrand({
             tone === 'light' ? 'text-[#F5F3EE]/85' : 'text-neutral-900'
           }`}
         >
-          Nero fashion and gaming company
+          <span className="lowercase">nero</span> fashion and gaming company
         </span>
       )}
       {showTagline && (

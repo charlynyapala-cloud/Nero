@@ -166,7 +166,7 @@ export async function fetchProducts(includeInactive = false): Promise<Product[]>
 
 export async function createProduct(input: ProductInput): Promise<string> {
   const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Sign in as an authorized Nero admin first.');
+  if (!uid) throw new Error('Sign in as an authorized nero admin first.');
   const rawImage = input.imageUrl.trim();
   const rawBack = (input.backImageUrl ?? '').trim();
   if (rawImage.includes('image_31aa5883.png')) {
@@ -297,7 +297,7 @@ export async function saveStoreSettings(
   settings: Omit<StoreSettings, 'ownerUid' | 'updatedAt'>,
 ): Promise<void> {
   const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Sign in as an authorized Nero admin first.');
+  if (!uid) throw new Error('Sign in as an authorized nero admin first.');
   const path = 'storeSettings/main';
   const payload = {
     storeName: (settings.storeName.trim() || 'nero').slice(0, FIELD_LIMITS.storeNameMax),

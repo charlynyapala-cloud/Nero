@@ -56,6 +56,7 @@ import {
   updateProduct,
   updateServiceRequestStatus,
 } from '../services/storeService';
+import { NeroAstroWordmark } from './NeroBrand';
 import { SafeImage } from './SafeImage';
 import { compressImageToDataUrl } from '../lib/imageCompressor';
 import { extractSubjectCutout } from '../lib/backgroundRemover';
@@ -189,7 +190,7 @@ export function SellerHub({
           for (const order of list) {
             if (!knownOrderIds.current.has(order.id)) {
               triggerInstantAlert(
-                'New Nero order received',
+                'New nero order received',
                 `${order.orderNumber} from ${order.customerName} (${formatPrice(order.total, order.currency)})`,
               );
             }
@@ -487,9 +488,12 @@ export function SellerHub({
       <section className="max-w-lg mx-auto px-6 py-20 text-center">
         <div className="bg-[#060607] border border-white/10 rounded-xl p-10">
           <ShieldCheck className="w-10 h-10 text-[#F5F3EE] mx-auto mb-4 stroke-[1.5]" />
-          <h1 className="text-2xl font-semibold text-[#F5F3EE]">Nero Staff Access</h1>
+          <h1 className="text-2xl font-semibold text-[#F5F3EE] flex items-center justify-center gap-2.5">
+            <NeroAstroWordmark className="h-5 w-auto" color="#F5F3EE" />
+            <span>Staff Access</span>
+          </h1>
           <p className="mt-2 text-sm text-neutral-400 leading-relaxed">
-            Private portal reserved for the two authorized Nero operators.
+            Private portal reserved for the two authorized nero operators.
           </p>
           <button
             type="button"
@@ -509,7 +513,7 @@ export function SellerHub({
         <div className="bg-[#060607] border border-white/10 rounded-xl p-10 space-y-4">
           <h1 className="text-2xl font-semibold text-[#F5F3EE]">Access denied</h1>
           <p className="text-sm text-neutral-400 leading-relaxed">
-            Signed in as <span className="text-[#F5F3EE]">{user.email}</span>. Only the two authorized Nero operators can open this panel.
+            Signed in as <span className="text-[#F5F3EE]">{user.email}</span>. Only the two authorized nero operators can open this panel.
           </p>
           <div className="bg-black border border-white/10 rounded-lg p-3 text-left">
             <p className="text-[11px] text-neutral-500 mb-1">Share this ID with the primary owner to request co-admin access:</p>
@@ -551,7 +555,10 @@ export function SellerHub({
 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/10">
         <div>
-          <h1 className="text-3xl font-semibold text-[#F5F3EE] tracking-tight">Nero Console</h1>
+          <h1 className="text-3xl font-semibold text-[#F5F3EE] tracking-tight flex items-center gap-3">
+            <NeroAstroWordmark className="h-6 sm:h-7 w-auto" color="#F5F3EE" />
+            <span>Console</span>
+          </h1>
           <p className="mt-1.5 text-sm text-neutral-400">
             Private management for fashion listings, consoles, live orders &amp; repair requests.
           </p>

@@ -12,7 +12,7 @@ interface Star {
   pz: number;
 }
 
-const FULL_TITLE = 'Nero fashion and gaming company';
+const FULL_TITLE = 'nero fashion and gaming company';
 const TAGLINE = 'value in every detail';
 
 /**
@@ -184,7 +184,7 @@ export function SpaceIntro({ onComplete }: SpaceIntroProps) {
       }`}
       onClick={onComplete}
       role="dialog"
-      aria-label="Nero arrival sequence"
+      aria-label="nero arrival sequence"
     >
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
 
@@ -220,7 +220,7 @@ export function SpaceIntro({ onComplete }: SpaceIntroProps) {
         </div>
 
         {/* Stage 3: Full title typed slowly */}
-        <h1 className="mt-5 min-h-[1.5rem] font-display text-xs sm:text-sm md:text-[15px] font-medium tracking-[0.22em] uppercase text-[#F5F3EE]/90">
+        <h1 className="mt-5 min-h-[1.5rem] font-display text-xs sm:text-sm md:text-[15px] font-medium tracking-[0.22em] text-[#F5F3EE]/90">
           {typedTitle}
           {activeCaret === 'title' && (
             <span className="inline-block w-[1.5px] h-3.5 bg-[#F5F3EE] ml-1 align-middle typing-caret" />

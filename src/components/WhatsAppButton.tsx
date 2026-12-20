@@ -59,7 +59,7 @@ export function WhatsAppButton({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Chat with Nero on WhatsApp"
+        aria-label="Chat with nero on WhatsApp"
         className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#1DA851] text-[#05180B] text-sm font-semibold shadow-lg shadow-black/50 transition-transform duration-150 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap"
       >
         <MessageCircle className="w-5 h-5 fill-current" />
