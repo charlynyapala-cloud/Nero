@@ -1,4 +1,4 @@
-# Security Specification — Kora Vault Storefront
+# Security Specification — nero Storefront
 
 ## 1. Data Invariants
 1. Only verified admins (matching `charlynyapala@gmail.com` with `email_verified == true` or an existing `/admins/{uid}` doc) may create, update, or delete `/products/{productId}` and `/storeSettings/main`.

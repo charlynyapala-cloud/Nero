@@ -9,7 +9,8 @@ import type {
 
 export const FASHION_TURNTABLE_VIDEO =
   '/assets/aistudio/WhatsApp_Video_2026-12-19_at_6.44.16_PM_2df391cb.mp4';
-export const FASHION_CRAFT_VIDEO = '/assets/aistudio/fashion_craft_clean.mp4';
+export const FASHION_CRAFT_VIDEO =
+  '/assets/aistudio/WhatsApp_Video_2026-12-23_at_5.48.59_PM_2f89fdf7.mp4';
 export const FASHION_MANNEQUIN_IMAGE = '/assets/aistudio/image_31aa5883.png';
 export const GAMING_XBOX_IMAGE = '/assets/aistudio/image_f7be836e.png';
 export const GAMING_PS5_IMAGE = '/assets/aistudio/image_5f0cfb1f.png';

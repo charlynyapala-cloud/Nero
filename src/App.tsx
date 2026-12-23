@@ -38,6 +38,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { TrackOrderView } from './components/TrackOrderView';
 import { SellerHub } from './components/SellerHub';
 import { WhatsAppButton } from './components/WhatsAppButton';
+import { BackgroundMusic } from './components/BackgroundMusic';
 
 type GamingSubFilter = 'all' | 'Consoles' | 'Gear' | 'Games & Gear';
 
@@ -365,11 +366,9 @@ function NeroStoreApp() {
                       Back to home
                     </button>
                     <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-700 leading-relaxed pt-2">
-                      Fashion
+                      Trend fade,
                       <br />
-                      that moves
-                      <br />
-                      with you.
+                      style stays
                     </p>
                     <div className="w-8 h-[1.5px] bg-[#0D0D0E]" />
                   </div>
@@ -500,11 +499,8 @@ function NeroStoreApp() {
             <section id="fashion-collection" className="max-w-7xl mx-auto px-6 py-14 sm:py-16">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 mb-8 border-b border-black/10">
                 <div>
-                  <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-neutral-600">
-                    New Season
-                  </p>
-                  <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight uppercase text-[#0D0D0E]">
-                    {fashionSubFilter === 'all' ? 'New Vibes' : fashionSubFilter}
+                  <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight uppercase text-[#0D0D0E]">
+                    {fashionSubFilter === 'all' ? 'Archive' : fashionSubFilter}
                   </h2>
                 </div>
 
@@ -794,6 +790,8 @@ function NeroStoreApp() {
         secondaryNumber={settings.whatsappNumberSecondary}
         greeting={settings.whatsappGreeting}
       />
+
+      <BackgroundMusic isLightTheme={isFashionView} />
 
       {toast && (
         <div
