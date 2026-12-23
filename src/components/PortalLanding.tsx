@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowUpRight, Gamepad2 } from 'lucide-react';
 import {
-  FASHION_MANNEQUIN_IMAGE,
+  FASHION_CRAFT_VIDEO,
   FASHION_TURNTABLE_VIDEO,
   GAMING_PS4_IMAGE,
   GAMING_PS5_IMAGE,
@@ -153,12 +153,12 @@ export function PortalLanding({
               01 · Fashion
             </p>
             <h2 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#F5F3EE] leading-[1.04]">
-              Tailored silhouette.
+              Beyond
               <br />
-              Quiet confidence.
+              the ordinary
             </h2>
             <p className="text-sm text-neutral-400 leading-relaxed max-w-sm">
-              Structured outerwear, heavyweight knits, crisp shirting, and modern streetwear crafted with clean lines and lasting detail.
+              We believe fashion is more than appearance. It is identity, intention and the freedom to express who you are without explanation.
             </p>
             <button
               type="button"
@@ -184,16 +184,20 @@ export function PortalLanding({
               />
             </div>
 
-            {/* Single crisp full-height chrome mannequin plate */}
+            {/* Extracted clean fashion craft loop video */}
             <div className="col-span-5 group relative rounded-2xl overflow-hidden bg-[#121213] border border-white/[0.08] aspect-[4/5] lg:aspect-auto">
-              <img
-                src={FASHION_MANNEQUIN_IMAGE}
-                alt="Chrome mannequin in knit sweater and wide pleated trousers"
-                className="w-full h-full object-cover opacity-85 grayscale-[15%] group-hover:opacity-100 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+              <video
+                src={FASHION_CRAFT_VIDEO}
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                className="w-full h-full object-cover pointer-events-none transition-transform duration-700 group-hover:scale-105"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"
               />
             </div>
           </div>
@@ -253,7 +257,11 @@ export function PortalLanding({
               Ready to play.
             </h2>
             <p className="text-sm text-neutral-400 leading-relaxed max-w-md">
-              Consoles for sale, PS4 Slim hiring (with 12 games), expert repairs (describe your fault directly), PS4 jailbreaking, and game installations.
+              Gaming without limits. Discover consoles, explore accessories and experience premium gaming through flexible hiring services.
+              <br />
+              <span className="inline-block mt-2 text-neutral-300">
+                Own the experience. Rent the moment
+              </span>
             </p>
             <button
               type="button"

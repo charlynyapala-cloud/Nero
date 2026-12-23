@@ -728,7 +728,7 @@ function NeroStoreApp() {
             : 'border-white/[0.08] bg-black text-neutral-500'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-6 pt-8 pb-20 sm:pb-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:pr-44">
+        <div className="max-w-7xl mx-auto px-6 pt-8 pb-20 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2.5">
             <span>© {new Date().getFullYear()} nero fashion and gaming company</span>
             <button
