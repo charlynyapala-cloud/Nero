@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   ArrowLeft,
@@ -36,16 +36,24 @@ import { ProductDetailModal } from './components/ProductDetailModal';
 import { GamingServicesSection } from './components/GamingServicesSection';
 import { CartDrawer } from './components/CartDrawer';
 import { TrackOrderView } from './components/TrackOrderView';
-import { SellerHub } from './components/SellerHub';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { BackgroundMusic } from './components/BackgroundMusic';
+
+const SellerHub = lazy(() =>
+  import('./components/SellerHub').then((mod) => ({ default: mod.SellerHub })),
+);
 
 type GamingSubFilter = 'all' | 'Consoles' | 'Gear' | 'Games & Gear';
 
 function NeroStoreApp() {
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     const hash = window.location.hash.toLowerCase();
-    return hash !== '#manage' && hash !== '#admin';
+    if (hash === '#manage' || hash === '#admin') return false;
+    try {
+      return window.sessionStorage.getItem('nero_intro_seen') !== '1';
+    } catch {
+      return true;
+    }
   });
   const [view, setView] = useState<AppView>(() => {
     const hash = window.location.hash.toLowerCase();
@@ -124,11 +132,12 @@ function NeroStoreApp() {
 
   useEffect(() => {
     void fetchStoreSettings().then(setSettings);
-  }, []);
+    void refreshCatalog(false);
+  }, [refreshCatalog]);
 
   useEffect(() => {
-    if (!authReady) return;
-    void refreshCatalog(isAdmin);
+    if (!authReady || !isAdmin) return;
+    void refreshCatalog(true);
   }, [authReady, isAdmin, refreshCatalog]);
 
   const handleSignIn = async (): Promise<User | null> => {
@@ -256,14 +265,25 @@ function NeroStoreApp() {
       }`}
     >
       {/* Space Warp Arrival Intro */}
-      {showIntro && <SpaceIntro onComplete={() => setShowIntro(false)} />}
+      {showIntro && (
+        <SpaceIntro
+          onComplete={() => {
+            try {
+              window.sessionStorage.setItem('nero_intro_seen', '1');
+            } catch {
+              // Ignore storage errors inside restricted WebViews
+            }
+            setShowIntro(false);
+          }}
+        />
+      )}
 
       {/* Exact 3-Zone Top Bar — NO public Seller Hub link */}
       <header
-        className={`sticky top-0 z-30 backdrop-blur-md border-b transition-colors duration-300 ${
+        className={`sticky top-0 z-30 md:backdrop-blur-md border-b transition-colors duration-300 ${
           isFashionView
             ? 'bg-[#EAE9E4]/95 border-black/10'
-            : 'bg-black/90 border-white/[0.08]'
+            : 'bg-black/95 md:bg-black/90 border-white/[0.08]'
         }`}
       >
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
@@ -331,16 +351,24 @@ function NeroStoreApp() {
 
       <main className="relative z-10 flex-1">
         {view === 'admin' ? (
-          <SellerHub
-            user={user}
-            isAdmin={isAdmin}
-            products={products}
-            settings={settings}
-            onSignIn={handleSignIn}
-            onSignOut={handleSignOut}
-            onRefreshCatalog={() => refreshCatalog(true)}
-            onSettingsUpdated={setSettings}
-          />
+          <Suspense
+            fallback={
+              <div className="min-h-[60vh] flex items-center justify-center bg-black text-neutral-400 text-xs font-mono uppercase tracking-[0.2em]">
+                Loading console...
+              </div>
+            }
+          >
+            <SellerHub
+              user={user}
+              isAdmin={isAdmin}
+              products={products}
+              settings={settings}
+              onSignIn={handleSignIn}
+              onSignOut={handleSignOut}
+              onRefreshCatalog={() => refreshCatalog(true)}
+              onSettingsUpdated={setSettings}
+            />
+          </Suspense>
         ) : view === 'orders' ? (
           <TrackOrderView
             user={user}
@@ -724,7 +752,7 @@ function NeroStoreApp() {
             : 'border-white/[0.08] bg-black text-neutral-500'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-6 pt-8 pb-20 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div className="max-w-7xl mx-auto px-6 pt-8 pb-24 sm:pb-24 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2.5">
             <span>© {new Date().getFullYear()} nero fashion and gaming company</span>
             <button

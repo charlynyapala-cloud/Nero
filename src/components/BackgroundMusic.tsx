@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 
 const TRACK_TITLE = 'African Sunset';
@@ -56,10 +56,16 @@ interface BackgroundMusicProps {
   isLightTheme?: boolean;
 }
 
+/**
+ * Lazy-loads the YouTube IFrame API strictly on first user gesture or explicit tap
+ * so initial page load inside mobile/Instagram in-app browsers has zero YouTube lag.
+ */
 export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const videoIdxRef = useRef(0);
+  const loadRequestedRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const [muted, setMuted] = useState<boolean>(() => {
     try {
@@ -69,18 +75,16 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
     }
   });
   const [isPlaying, setIsPlaying] = useState(false);
-  const [ready, setReady] = useState(false);
 
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
-  const isPlayingRef = useRef(isPlaying);
-  isPlayingRef.current = isPlaying;
 
-  useEffect(() => {
-    let cancelled = false;
+  const ensurePlayerLoaded = useCallback(() => {
+    if (loadRequestedRef.current || !mountedRef.current) return;
+    loadRequestedRef.current = true;
 
     const initPlayer = () => {
-      if (cancelled || !containerRef.current || !window.YT?.Player || playerRef.current) {
+      if (!mountedRef.current || !containerRef.current || !window.YT?.Player || playerRef.current) {
         return;
       }
 
@@ -107,8 +111,7 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
         },
         events: {
           onReady: () => {
-            if (cancelled || !playerRef.current) return;
-            setReady(true);
+            if (!mountedRef.current || !playerRef.current) return;
             playerRef.current.setVolume(DEFAULT_VOLUME);
             if (mutedRef.current) {
               playerRef.current.mute();
@@ -119,7 +122,7 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
             }
           },
           onStateChange: (event) => {
-            if (cancelled || !playerRef.current) return;
+            if (!mountedRef.current || !playerRef.current) return;
             const PLAYING = window.YT?.PlayerState?.PLAYING ?? 1;
             const ENDED = window.YT?.PlayerState?.ENDED ?? 0;
             if (event.data === PLAYING) {
@@ -134,7 +137,7 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
             }
           },
           onError: () => {
-            if (cancelled || !playerRef.current) return;
+            if (!mountedRef.current || !playerRef.current) return;
             const nextIdx = videoIdxRef.current + 1;
             if (nextIdx < PLAYLIST_VIDEO_IDS.length) {
               videoIdxRef.current = nextIdx;
@@ -164,9 +167,36 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
         document.head.appendChild(script);
       }
     }
+  }, []);
 
+  // Wait for first user gesture before fetching YouTube iframe_api so initial load stays ultra-fast
+  useEffect(() => {
+    mountedRef.current = true;
+    if (muted) return () => {
+      mountedRef.current = false;
+    };
+
+    const onFirstGesture = () => {
+      if (!mutedRef.current) {
+        ensurePlayerLoaded();
+        if (playerRef.current) {
+          try {
+            playerRef.current.unMute();
+            playerRef.current.setVolume(DEFAULT_VOLUME);
+            playerRef.current.playVideo();
+          } catch {
+            // Wait for direct button click
+          }
+        }
+      }
+    };
+
+    window.addEventListener('pointerdown', onFirstGesture, { passive: true, once: true });
+    window.addEventListener('keydown', onFirstGesture, { passive: true, once: true });
     return () => {
-      cancelled = true;
+      mountedRef.current = false;
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('keydown', onFirstGesture);
       try {
         playerRef.current?.destroy();
       } catch {
@@ -174,47 +204,24 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
       }
       playerRef.current = null;
     };
-  }, []);
-
-  // Unlock audio smoothly on first user gesture if browser autoplay was held back
-  useEffect(() => {
-    if (muted || isPlaying) return;
-
-    const unlock = () => {
-      if (mutedRef.current || isPlayingRef.current) return;
-      const p = playerRef.current;
-      if (!p) return;
-      try {
-        p.unMute();
-        p.setVolume(DEFAULT_VOLUME);
-        p.playVideo();
-      } catch {
-        // Wait for direct click
-      }
-    };
-
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    window.addEventListener('keydown', unlock, { passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-    };
-  }, [muted, isPlaying, ready]);
+  }, [ensurePlayerLoaded, muted]);
 
   const toggleAudio = () => {
     const p = playerRef.current;
 
-    if (!muted && !isPlaying) {
-      // Browser blocked autoplay; tapping button starts playback without muting
-      if (p) {
-        try {
-          p.unMute();
-          p.setVolume(DEFAULT_VOLUME);
-          p.playVideo();
-          setIsPlaying(true);
-        } catch {
-          // Ignore
-        }
+    if (!p && !muted) {
+      ensurePlayerLoaded();
+      return;
+    }
+
+    if (p && !muted && !isPlaying) {
+      try {
+        p.unMute();
+        p.setVolume(DEFAULT_VOLUME);
+        p.playVideo();
+        setIsPlaying(true);
+      } catch {
+        // Ignore
       }
       return;
     }
@@ -225,6 +232,11 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
       window.localStorage.setItem(STORAGE_KEY, nextMuted ? '1' : '0');
     } catch {
       // Ignore storage error
+    }
+
+    if (!nextMuted && !p) {
+      ensurePlayerLoaded();
+      return;
     }
 
     if (!p) return;
@@ -245,7 +257,6 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
 
   return (
     <>
-      {/* Minimal off-screen YouTube audio container (kept non-zero size so browsers allow playback) */}
       <div
         ref={containerRef}
         aria-hidden="true"
@@ -263,10 +274,10 @@ export function BackgroundMusic({ isLightTheme = false }: BackgroundMusicProps) 
               ? `Mute background music: ${TRACK_TITLE} by ${TRACK_ARTIST}`
               : `Play background music: ${TRACK_TITLE} by ${TRACK_ARTIST}`
         }
-        className={`fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium shadow-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 ${
+        className={`fixed bottom-4 right-4 z-40 inline-flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium shadow-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 ${
           isLightTheme
             ? 'rounded-none bg-[#0D0D0E] text-[#F5F3EE] border border-black/20 hover:bg-neutral-800 focus-visible:ring-black'
-            : 'rounded-full bg-[#111113]/95 backdrop-blur-md text-[#F5F3EE] border border-white/15 hover:border-white/35 shadow-black/60 focus-visible:ring-white'
+            : 'rounded-full bg-[#111113]/95 md:backdrop-blur-md text-[#F5F3EE] border border-white/15 hover:border-white/35 shadow-black/60 focus-visible:ring-white'
         }`}
       >
         {muted ? (

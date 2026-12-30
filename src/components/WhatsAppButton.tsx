@@ -21,7 +21,7 @@ export function WhatsAppButton({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="fixed bottom-5 left-5 z-40 flex flex-col items-start gap-2">
+    <div className="fixed bottom-4 left-4 z-40 flex flex-col items-start gap-2">
       {open && (
         <div className="w-52 rounded-xl bg-[#0B0B0D] border border-white/15 shadow-2xl p-3 space-y-2">
           <div className="flex items-center justify-between px-1 pb-1 border-b border-white/[0.08]">
@@ -60,9 +60,9 @@ export function WhatsAppButton({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Chat with nero on WhatsApp"
-        className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#1DA851] text-[#05180B] text-sm font-semibold shadow-lg shadow-black/50 transition-transform duration-150 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap"
+        className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#1DA851] text-[#05180B] text-xs font-semibold shadow-lg shadow-black/50 transition-transform duration-150 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap"
       >
-        <MessageCircle className="w-5 h-5 fill-current" />
+        <MessageCircle className="w-4 h-4 fill-current" />
         <span className="hidden sm:inline">WhatsApp</span>
       </button>
     </div>
